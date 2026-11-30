@@ -5,6 +5,7 @@ import std/strtabs
 import std/strformat
 import std/strutils
 import questionable
+import parseutils
 import parsetoml
 
 type
@@ -53,13 +54,6 @@ const
   #       "infinite": "0"
   #     )
   # }
-
-proc getStrFromElem(toml_elem: TomlValueRef): string =
-    # empty elem returns ""
-    for entry in toml_elem.getElems():
-        result = result & $entry.getInt() & ", "
-    if len(result) > 1:
-      if result[^2..^1] == ", ": result[^2..^1] = "" # cuts the last `, `
 
 proc parseOLM (file: string) : IntermediateMap =
     let OLMFile = parseFile(file)
@@ -110,21 +104,6 @@ proc parseTMX (file: string) : IntermediateMap =
       # - tilewidth="32"
       # - tileheight="32"
       # - infinite="0"
-
-proc exportOLM (imap: IntermediateMap) =
-    discard
-
-proc exportTMX (imap: IntermediateMap) =
-    discard
-
-proc newProject (size : tuple[width, height: int],
-                 name : string): IntermediateMap =
-    result.size = size
-    result.name = name
-    result.properties: ( # SHOULD BE SELECTED EVENTUALLY
-        start_coords : "",
-        start_date   : "",
-    )
 
 #### TEMPORARY QUICK CONVERTING ####
 let til_map = parseTMX("../maps/tamriel.tmx")
