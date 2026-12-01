@@ -23,8 +23,8 @@ type
     size*: tuple[width, height: int]
     properties*: tuple[
         #factions_count : ?int
-        start_coords : string, # "" if no field in OLM/TMX file
-        start_date   : string, # "" if no field in OLM/TMX file
+        start_coords : string, # -int, int-      | "" if no field in OLM/TMX file
+        start_date   : string, # -int, int, int- | "" if no field in OLM/TMX file
     ]
     tileset_images*: tuple[
         terrain,
@@ -33,6 +33,12 @@ type
         factions,
         system
         : string
+    ]
+    layers*: tuple[ # please use TMX's IDing (-1), OLM import/export have modifier allowing resync
+        terrain,
+        locations,
+        roads
+        : seq[int]
     ]
 #     errors: seq[string] # missing items should be guardrailed and noted here
 #
@@ -53,10 +59,12 @@ proc comp* (im1, im2: IntermediateMap): tuple[check: bool, text: string] =
     let sz = im1.size           == im2.size
     let pr = im1.properties     == im2.properties
     let im = im1.tileset_images == im2.tileset_images
+    let ly = im1.layers         == im2.layers
     result.text = fmt"""
     Name       : {nm}
     Size       : {sz}
     Properties : {pr}
     Tilesets   : {im}
+    Layers     : {ly}
     """.dedent()
-    result.check = nm and sz and pr and im
+    result.check = nm and sz and pr and im and ly

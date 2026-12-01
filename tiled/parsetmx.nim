@@ -1,22 +1,41 @@
+##########################################
+# PARSETMX
+# Procedures used for .tmx/.tsx file
+# parsing and export
+##########################################
 import std/xmlparser
 import std/xmltree
 import std/strutils
+import std/tables
 import parsecommon
 import parseutils
 
 type
   tilesetStandardNames = enum
-    TERRAIN   = "Landscape"
-    LOCATIONS = "Locations"
-    RESOURCES = "Resources"
-    FACTIONS  = "Factions"
-    SYSTEM    = "System"
+    tTERRAIN   = "Landscape"
+    tLOCATIONS = "Locations"
+    tRESOURCES = "Resources"
+    tFACTIONS  = "Factions"
+    tSYSTEM    = "System"
+    # optionals
+    toROADS    = "Roads"
+  layerStandardNames = enum
+    lTERRAIN   = "Landscape"
+    lLOCATIONS = "Locations"
+    lROADS     = "Roads"
+
+proc getTMXLayerData (str_elem: string, offset: int): seq[int] =
+    # offset is used because Tiled doesn't use layer-specific IDs and instead each layer has range it uses
+    for ch in split(str_elem, ","):
+      let v = parseInt(strip(ch)) - offset + 1
+      add(result, if v > 0: v else: 0) # lack of tile is still 0, so protects from offsetting empty cell
 
 proc parseTMX* (file: string) : IntermediateMap =
     let xmlFile = loadXML(file)
     var map_properties : XmlNode
     var tileset_files  : seq[XmlNode]
     var layers         : seq[XmlNode]
+    var id_offset      : Table[layerStandardNames, int]
     for mdata in xmlFile.items():
       case tag(mdata):
         of "properties": map_properties = mdata
@@ -29,17 +48,30 @@ proc parseTMX* (file: string) : IntermediateMap =
         of "start_coords": result.properties.start_coords = attr(property, "value") # evaluates to "" if tag doesn't exist/empty/no 'value' attr
         of "start_date":   result.properties.start_date   = attr(property, "value") # evaluates to "" if tag doesn't exist/empty/no 'value' attr
     for tileset in tileset_files.items():
-      let tsx_path = attr(tileset, "source")
-      let tsxFile  = loadXML(file.replace(getFileName(file), tsx_path))
-      let tsxImg   = attr(child(tsxFile, "image"), "source")
-      try:
-        case parseEnum[tilesetStandardNames](attr(tsxFile, "name")):
-          of TERRAIN:   result.tileset_images.terrain   = getFileName(tsxImg)
-          of LOCATIONS: result.tileset_images.locations = getFileName(tsxImg)
-          of RESOURCES: result.tileset_images.resources = getFileName(tsxImg)
-          of FACTIONS:  result.tileset_images.factions  = getFileName(tsxImg)
-          of SYSTEM:    result.tileset_images.system    = getFileName(tsxImg)
-      except ValueError: discard # skips any additional tilesets added
+        let tsx_path = attr(tileset, "source")
+        let tsxFile  = loadXML(file.replace(getFileName(file), tsx_path))
+        let tsxImg   = attr(child(tsxFile, "image"), "source")
+        try:
+          # this performs two tasks:
+          # - getting filename from .tsx, since Tiled puts this data within tileset file, not map file
+          # - based on .tsx's tileset name, it goes back to .tmx's entry and provides offset (ensuring that it's correct tileset from that)
+          case parseEnum[tilesetStandardNames](attr(tsxFile, "name")):
+            of tTERRAIN:   result.tileset_images.terrain   = getFileName(tsxImg); id_offset[lTERRAIN] = parseInt(attr(tileset, "firstgid"))
+            of tLOCATIONS: result.tileset_images.locations = getFileName(tsxImg); id_offset[lLOCATIONS] = parseInt(attr(tileset, "firstgid"))
+            of tRESOURCES: result.tileset_images.resources = getFileName(tsxImg)
+            of tFACTIONS:  result.tileset_images.factions  = getFileName(tsxImg)
+            of tSYSTEM:    result.tileset_images.system    = getFileName(tsxImg)
+            # optionals (only ID offset)
+            of toROADS:    id_offset[lROADS] = parseInt(attr(tileset, "firstgid"))
+        except ValueError: discard # skips any additional tilesets added
+    echo id_offset
+    for layer in layers.items():
+        try:
+          case parseEnum[layerStandardNames](attr(layer, "name")):
+            of lTERRAIN:   result.layers.terrain   = getTMXLayerData(child(layer, "data").innerText, if lTERRAIN   in id_offset: id_offset[lTERRAIN]   else: 0)
+            of lLOCATIONS: result.layers.locations = getTMXLayerData(child(layer, "data").innerText, if lLOCATIONS in id_offset: id_offset[lLOCATIONS] else: 0)
+            of lROADS:     result.layers.roads     = getTMXLayerData(child(layer, "data").innerText, if lROADS     in id_offset: id_offset[lROADS]     else: 0)
+        except ValueError: discard # skips any additional layers added
     result.name = getFileName(file).replace(".tmx", "")
     result.size = (
         width  : parseInt(attr(xmlFile, "width")),
@@ -48,4 +80,5 @@ proc parseTMX* (file: string) : IntermediateMap =
 
 proc exportTMX* (imap: IntermediateMap) =
     # include `compatibility = CURRENT_VER`
+    # will also need considering the offset for layers
     discard

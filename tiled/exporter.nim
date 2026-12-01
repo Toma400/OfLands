@@ -54,9 +54,20 @@ import parsetoml
   #     )
   # }
 
+# TODO
+# - ensure ROADS do not get out of bounds numbers (probably make some lazy skipper for that)
+
 #### TEMPORARY QUICK CONVERTING ####
 let til_map = parseTMX("../maps/tamriel.tmx")
 let ol_map  = parseOLM("../maps/tamriel.olm")
 
-let c = comp(til_map, ol_map)
-echo c.text
+# proc getCoord(v, w: int): string =
+#     let x = int(v/w)
+#     let y = v - x*w
+#     return fmt"X: {x}, Y: {y}"
+
+# let c = comp(til_map, ol_map)
+# echo c.text
+# for i, v in til_map.layers.roads:
+#   if ol_map.layers.roads[i] != v:
+#     echo fmt"i: {getCoord(i, til_map.size.width)}, v1: {v}, v2: {ol_map.layers.roads[i]}"
