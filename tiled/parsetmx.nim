@@ -52,19 +52,33 @@ proc parseTMX* (file: string) : IntermediateMap =
         let tsxFile  = loadXML(file.replace(getFileName(file), tsx_path))
         let tsxImg   = attr(child(tsxFile, "image"), "source")
         try:
-          # this performs two tasks:
+          # this performs following tasks:
           # - getting filename from .tsx, since Tiled puts this data within tileset file, not map file
+          # - provides backwards path fill to `data_paths` field
           # - based on .tsx's tileset name, it goes back to .tmx's entry and provides offset (ensuring that it's correct tileset from that)
+          # - parses data in tileset (currently: tRESOURCES only)
           case parseEnum[tilesetStandardNames](attr(tsxFile, "name")):
             of tTERRAIN:   result.tileset_images.terrain   = getFileName(tsxImg); id_offset[lTERRAIN] = parseInt(attr(tileset, "firstgid"))
             of tLOCATIONS: result.tileset_images.locations = getFileName(tsxImg); id_offset[lLOCATIONS] = parseInt(attr(tileset, "firstgid"))
-            of tRESOURCES: result.tileset_images.resources = getFileName(tsxImg)
+            of tRESOURCES:
+                result.tileset_images.resources = getFileName(tsxImg)
+                result.data_paths.TSX_resources = tsx_path
+                # no offset
+                for idata in tsxFile.items():
+                  if tag(idata) == "tile": # resource
+                    var res_obj : DataResource
+                    for field in child(idata, "properties").items():
+                        case attr(field, "name"):
+                          of "name":    res_obj.name    = attr(field, "value")
+                          of "fuel":    res_obj.fuel    = parseInt(attr(field, "value"))
+                          of "quality": res_obj.quality = parseInt(attr(field, "value"))
+                          of "weight":  res_obj.weight  = parseInt(attr(field, "value"))
+                    result.resources[parseInt(attr(idata, "id"))] = res_obj
             of tFACTIONS:  result.tileset_images.factions  = getFileName(tsxImg)
             of tSYSTEM:    result.tileset_images.system    = getFileName(tsxImg)
             # optionals (only ID offset)
             of toROADS:    id_offset[lROADS] = parseInt(attr(tileset, "firstgid"))
         except ValueError: discard # skips any additional tilesets added
-    echo id_offset
     for layer in layers.items():
         try:
           case parseEnum[layerStandardNames](attr(layer, "name")):
@@ -81,4 +95,5 @@ proc parseTMX* (file: string) : IntermediateMap =
 proc exportTMX* (imap: IntermediateMap) =
     # include `compatibility = CURRENT_VER`
     # will also need considering the offset for layers
+    # -exportSettings- obj to hold paths? if it's .olm import, then it'd have those saves but available to overwrite?
     discard

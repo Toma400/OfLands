@@ -36,6 +36,8 @@ proc parseOLM* (file: string) : IntermediateMap =
         start_coords : OLMFile["start_coordinates"].getStrFromElem(),
         start_date   : OLMFile["start_date"].getStrFromElem()
     )
+    block dataPaths: # TODO: how much of use it is with export using proj name anyway?
+        result.data_paths.OLM_resources = OLMFile["data_resources"].getStr("")
     result.tileset_images = (
         terrain   : OLMFile["tileset_terrain"].getStr(),
         locations : OLMFile["tileset_locations"].getStr(),
@@ -53,10 +55,23 @@ proc parseOLM* (file: string) : IntermediateMap =
         width  : len(OLMFile["terrain"].getElems()[0]),
         height : len(OLMFile["terrain"].getElems())
     )
+    if result.data_paths.OLM_resources != "": # RESOURCE GATHERING
+        let OLRFile = parseFile(replace(file, getFileName(file), result.data_paths.OLM_resources))
+        if "resource" in OLRFile:
+          for res in OLRFile["resource"].getTable().keys(): # res == item ID (str)
+            var res_obj : DataResource
+            for k, v in OLRFile["resource"][res].getTable():
+              case k:
+                of "name":    res_obj.name    = v.getStr()
+                of "weight":  res_obj.weight  = v.getInt()
+                of "quality": res_obj.quality = v.getInt()
+                of "fuel":    res_obj.fuel    = v.getInt()
+            result.resources[parseInt(res)] = res_obj
 
-proc exportOLM* (imap: IntermediateMap, proj_name: string = fmt"{imap.name}.olm") =
+proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
     # include `compatibility = CURRENT_VER
     # modifiers are reverse to `parseOLM` modifiers
+    # -exportSettings- obj to hold paths? if it's .olm import, then it'd have those saves but available to overwrite?
     let olm_str = fmt"""
     build_version     = TODO
 
@@ -69,11 +84,22 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = fmt"{imap.name}.olm"
     tileset_factions  = "{imap.tileset_images.factions}"
     tileset_system    = "{imap.tileset_images.system}"
     data_terrain      = TODO
-    data_resources    = TODO
+    data_resources    = "{proj_name}.olr"
     data_locations    = TODO
 
     terrain = {layerExport(imap.layers.terrain, imap.size.width, -1)}
     locations = {layerExport(imap.layers.locations, imap.size.width, -1)}
     roads = {layerExport(imap.layers.roads, imap.size.width, -1)}
     """.dedent()
+    var olr_str = "" # empty, so it gets items iterated
+    for id, item in imap.resources:
+        olr_str &= fmt"""
+        [resource.{id}]
+        name    = "{item.name}"
+        index   = {id}
+        quality = {item.quality}
+        fuel    = {item.fuel}
+        weight  = {item.weight}
+        """.unindent()
+    writeFile("../maps/{proj_name}.olr", olr_str)
     discard

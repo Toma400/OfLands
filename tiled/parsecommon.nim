@@ -4,6 +4,7 @@
 ##########################################
 import std/strformat
 import std/strutils
+import std/tables
 
 const
   TiledMetaData = (
@@ -18,6 +19,11 @@ const
     encoding    : "csv",
   ) # all data that is not inherently shared, but is needed for proper .tmx export
 type
+  DataResource* = object
+    name*    : string
+    quality* : int
+    fuel*    : int
+    weight*  : int
   IntermediateMap* = object
     name*: string
     size*: tuple[width, height: int]
@@ -26,6 +32,7 @@ type
         start_coords : string, # -int, int-      | "" if no field in OLM/TMX file
         start_date   : string, # -int, int, int- | "" if no field in OLM/TMX file
     ]
+    resources*: OrderedTable[int, DataResource] # ID, Resource object
     tileset_images*: tuple[
         terrain,
         locations,
@@ -34,11 +41,16 @@ type
         system
         : string
     ]
-    layers*: tuple[ # please use TMX's IDing (-1), OLM import/export have modifier allowing resync
+    layers*: tuple[ # please use TMX's IDing (0 for no tile), OLM import/export have modifier allowing resync
         terrain,
         locations,
         roads
         : seq[int]
+    ]
+    data_paths*: tuple[
+        OLM_resources,
+        TSX_resources
+        : string
     ]
 #     errors: seq[string] # missing items should be guardrailed and noted here
 #
@@ -47,24 +59,28 @@ type
 
 proc newProject* (size : tuple[width, height: int],
                   name : string): IntermediateMap =
+    # TODO: paths for tileset images _OR_ explicit creation of tileset
     result.size = size
     result.name = name
     result.properties = ( # SHOULD BE SELECTED EVENTUALLY
         start_coords : "",
         start_date   : "",
     )
+    # TODO: for l in result.layers: l = newSeq[int](size.width * size.height) # default 0 value is exactly what we want
 
 proc comp* (im1, im2: IntermediateMap): tuple[check: bool, text: string] =
     let nm = im1.name           == im2.name
     let sz = im1.size           == im2.size
     let pr = im1.properties     == im2.properties
+    let rs = im1.resources      == im2.resources
     let im = im1.tileset_images == im2.tileset_images
     let ly = im1.layers         == im2.layers
     result.text = fmt"""
     Name       : {nm}
     Size       : {sz}
     Properties : {pr}
+    Resources  : {rs}
     Tilesets   : {im}
     Layers     : {ly}
     """.dedent()
-    result.check = nm and sz and pr and im and ly
+    result.check = nm and sz and pr and im and ly and rs

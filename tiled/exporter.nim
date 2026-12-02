@@ -60,6 +60,18 @@ import parsetoml
 #### TEMPORARY QUICK CONVERTING ####
 let til_map = parseTMX("../maps/tamriel.tmx")
 let ol_map  = parseOLM("../maps/tamriel.olm")
+let c = comp(til_map, ol_map)
+echo c.text
+for i, v in til_map.resources:
+  if i notin ol_map.resources:
+    echo "Missing:" & v.name
+  elif v != ol_map.resources[i]:
+    echo "==================="
+    echo v
+    echo "-------------------"
+    echo ol_map.resources[i]
+    echo ">>>>>>>>>>>>>>>>>>>"
+# exportOLM(til_map)
 
 # proc getCoord(v, w: int): string =
 #     let x = int(v/w)
