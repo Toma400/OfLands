@@ -37,10 +37,10 @@ proc parseCountRange* (cr: string): tuple[low, high: int] =
 #################################################
 # FILES
 #################################################
-proc parseTerrainOLDATA* (oldata_file: string): OrderedTable[int, TilePrefab] =
+proc parseTerrainFile* (olt_path: string): OrderedTable[int, TilePrefab] =
     # parses .oldata file and returns tile definitions in an OrderedTable
-    log |: fmt"Parsing terrain file: {oldata_file}"
-    let oldata = parseFile(fmt"tilesets/{oldata_file}")
+    log |: fmt"Parsing terrain file: {olt_path}"
+    let oldata = parseFile(fmt"maps/{olt_path}")
     for cat in oldata.getTable.keys():
         if cat == "tile":
             for tile_key in oldata["tile"].getTable.keys():

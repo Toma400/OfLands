@@ -31,10 +31,11 @@ type
     storage*      : OrderedTable[int, cmstring]
     production*   : OrderedTable[cmstring, array[2, int]]
   DataTerrain* = object
-    name*        : string
-    tbase*       : string
-    mv_cost*     : int
-    winter_tile* : ?int
+    name*           : string
+    tbase*          : string
+    mv_cost*        : int
+    winter_tile*    : ?int
+    winter_mv_cost* : ?int
   IntermediateMap* = object
     name*: string
     size*: tuple[width, height: int]

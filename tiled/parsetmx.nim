@@ -101,10 +101,11 @@ proc parseTMX* (file: string) : IntermediateMap =
                     var ter_obj : DataTerrain
                     for field in child(tdata, "properties").items():
                       case attr(field, "name"):
-                        of "name":        ter_obj.name        = attr(field, "value")
-                        of "tbase":       ter_obj.tbase       = attr(field, "value")
-                        of "mv_cost":     ter_obj.mv_cost     = parseInt(attr(field, "value"))
-                        of "winter_tile": ter_obj.winter_tile = parseInt(attr(field, "value")).some
+                        of "name":           ter_obj.name           = attr(field, "value")
+                        of "tbase":          ter_obj.tbase          = attr(field, "value")
+                        of "mv_cost":        ter_obj.mv_cost        = parseInt(attr(field, "value"))
+                        of "winter_tile":    ter_obj.winter_tile    = parseInt(attr(field, "value")).some
+                        of "winter_mv_cost": ter_obj.winter_mv_cost = parseInt(attr(field, "value")).some
                     result.terrain[parseInt(attr(tdata, "id"))] = ter_obj
 
             of tLOCATIONS:

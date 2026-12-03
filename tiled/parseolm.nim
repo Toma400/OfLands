@@ -87,10 +87,11 @@ proc parseOLM* (file: string) : IntermediateMap =
             var ter_obj : DataTerrain
             for k, v in OLTFile["tile"][ter].getTable():
               case k:
-                of "name":        ter_obj.name        = v.getStr()
-                of "tbase":       ter_obj.tbase       = v.getStr()
-                of "mv_cost":     ter_obj.mv_cost     = v.getInt()
-                of "winter_tile": ter_obj.winter_tile = v.getInt().some
+                of "name":           ter_obj.name           = v.getStr()
+                of "tbase":          ter_obj.tbase          = v.getStr()
+                of "mv_cost":        ter_obj.mv_cost        = v.getInt()
+                of "winter_tile":    ter_obj.winter_tile    = v.getInt().some
+                of "winter_mv_cost": ter_obj.winter_mv_cost = v.getInt().some
             result.terrain[parseInt(ter)] = ter_obj
 
     if result.data_paths.OLM_resources != "": # RESOURCE GATHERING
@@ -155,12 +156,13 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
     var olt_str = "" # empty, so it gets items iterated
     for id, ter in imap.terrain:
         var optionals : string
-        if isSome(ter.winter_tile): optionals &= &"\nwinter_tile = {!ter.winter_tile}" # else defaults to empty string anyway
+        if isSome(ter.winter_tile):    optionals &= &"\nwinter_tile    = {!ter.winter_tile}"    # else defaults to empty string anyway
+        if isSome(ter.winter_mv_cost): optionals &= &"\nwinter_mv_cost = {!ter.winter_mv_cost}" # else defaults to empty string anyway
         olt_str &= fmt"""
         [tile.{id}]
-        mv_cost     = {ter.mv_cost}
-        name        = "{ter.name}"
-        tbase       = "{ter.tbase}"{optionals}
+        mv_cost        = {ter.mv_cost}
+        name           = "{ter.name}"
+        tbase          = "{ter.tbase}"{optionals}
         """.unindent()
     var olr_str = "" # empty, so it gets items iterated
     for id, item in imap.resources:
