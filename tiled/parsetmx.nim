@@ -30,6 +30,40 @@ proc getTMXLayerData (str_elem: string, offset: int): seq[int] =
       let v = parseInt(strip(ch)) - offset + 1
       add(result, if v > 0: v else: 0) # lack of tile is still 0, so protects from offsetting empty cell
 
+proc parseStorageData (str: string): OrderedTable[int, cmstring] =
+    for line in split(str, "\n"):
+      var spl = split(line, ":") # ID+comment [0], count [1]
+      if len(spl) == 2: # ensures it contains valid items
+        # `0 | septim : 0-10`
+        # ------------ analysed
+        let x = split(spl[0], "|", 2) # splits off ID from comment
+        var cms : cmstring
+        if len(x) == 2: cms += strip(x[1]) # adds comment before the main value
+        # `0 | septim : 0-10`
+        #               ---- analysed
+        cms.value = strip(spl[1])
+        result[parseInt(strip(x[0]))] = cms
+
+proc parseProductionData (str: string): OrderedTable[cmstring, array[2, int]] =
+    for line in split(str, "\n"):
+      var spl = split(line, ":")  # separates ID+comment [0] from production values [1]
+      if len(spl) == 2: # ensures it contains valid items
+        # `0 | coin : 7 / 30 / sunday earnings`
+        # ---------- analysed
+        let x = split(spl[0], "|", 2) # splits off ID from comment
+        var cms = *!strip(x[0])
+        if len(x) == 2: cms += strip(x[1]) # if comment exists, adds to cmstr
+        # `0 | coin : 7 / 30 / sunday earnings`
+        #             ------------------------ analysed
+        let y = split(spl[1], "/", 3) # splits off values AND comment if exists
+        case len(y):
+          of 1: result[cms] = [parseInt(strip(y[0])), 1]                     # | defaults value to `1`
+          of 2: result[cms] = [parseInt(strip(y[0])), parseInt(strip(y[1]))] # | uses both values
+          of 3:
+              cms += strip(y[2])                                             # | adds secondary comment
+              result[cms] = [parseInt(strip(y[0])), parseInt(strip(y[1]))]   # | and performs regular assignments
+          else: discard # other values can't happen (maxsplit ensures that)
+
 proc parseTMX* (file: string) : IntermediateMap =
     let xmlFile = loadXML(file)
     var map_properties : XmlNode
@@ -59,7 +93,27 @@ proc parseTMX* (file: string) : IntermediateMap =
           # - parses data in tileset (currently: tRESOURCES only)
           case parseEnum[tilesetStandardNames](attr(tsxFile, "name")):
             of tTERRAIN:   result.tileset_images.terrain   = getFileName(tsxImg); id_offset[lTERRAIN] = parseInt(attr(tileset, "firstgid"))
-            of tLOCATIONS: result.tileset_images.locations = getFileName(tsxImg); id_offset[lLOCATIONS] = parseInt(attr(tileset, "firstgid"))
+            of tLOCATIONS:
+                result.tileset_images.locations = getFileName(tsxImg)
+                result.data_paths.TSX_locations = tsx_path
+                id_offset[lLOCATIONS]           = parseInt(attr(tileset, "firstgid"))
+                for ldata in tsxFile.items():
+                  if tag(ldata) == "tile": # location
+                    var loc_obj : DataLocation
+                    for field in child(ldata, "properties").items():
+                      case attr(field, "name"):
+                        of "name":         loc_obj.name         = attr(field, "value")
+                        of "bcond":        loc_obj.bcond        = attr(field, "value")
+                        of "storage_size": loc_obj.storage_size = parseInt(attr(field, "value"))
+                        of "storage":
+                            let prtxt = attr(field, "value")
+                            if prtxt != "": loc_obj.storage = parseStorageData(prtxt)            # | one-line string
+                            else:           loc_obj.storage = parseStorageData(innerText(field)) # | multi-line string
+                        of "production":
+                            let prtxt = attr(field, "value")
+                            if prtxt != "": loc_obj.production = parseProductionData(prtxt)            # | one-line string
+                            else:           loc_obj.production = parseProductionData(innerText(field)) # | multi-line string
+                    result.locations[parseInt(attr(ldata, "id"))] = loc_obj
             of tRESOURCES:
                 result.tileset_images.resources = getFileName(tsxImg)
                 result.data_paths.TSX_resources = tsx_path
@@ -96,4 +150,8 @@ proc exportTMX* (imap: IntermediateMap) =
     # include `compatibility = CURRENT_VER`
     # will also need considering the offset for layers
     # -exportSettings- obj to hold paths? if it's .olm import, then it'd have those saves but available to overwrite?
+    # TODO: I KNOW! It will only happen when overwriting, in which case final file would be imported first, overwritten by new data
+    #       (keeping the paths from original) and exported, but into correct paths
+    # this however might make it harder for version migrations because it'd mean you need both formats to be coherently imported
+    # which would mean we need loose data reading for it to not throw errs
     discard

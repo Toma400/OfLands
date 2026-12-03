@@ -1,9 +1,23 @@
 import std/strutils
+import std/sequtils
 import parsetoml
 
 type NoData* = object
 const
   DEFAULT_PATH* = "tiled/"
+
+type
+  cmstring* = object # comment string (string with added comments metadata)
+    value*    : string
+    comments* : seq[string]
+  cmstr* = cmstring # alias
+proc len*  (cmstr: cmstring)                 : int    = return len(cmstr.comments)
+proc `+=`* (cmstr: var cmstring, cm: string)          = add(cmstr.comments, cm)
+proc `*!`* (value: string)                   : cmstr  = return cmstring(value: value, comments: newSeq[string]())
+proc `$`*  (cmstr: cmstring)                 : string = return cmstr.value
+proc `[]`* (cmstr: cmstring, index: int)     : string =
+    if uint(index) < uint(len(cmstr)): return cmstr.comments[uint(index)]
+    else:                              return ""
 
 proc getStrFromElem* (toml_elem: TomlValueRef): string =
     # empty elem returns ""

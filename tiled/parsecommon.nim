@@ -5,6 +5,7 @@
 import std/strformat
 import std/strutils
 import std/tables
+import parseutils
 
 const
   TiledMetaData = (
@@ -24,6 +25,11 @@ type
     quality* : int
     fuel*    : int
     weight*  : int
+  DataLocation* = object
+    name*, bcond* : string
+    storage_size* : int
+    storage*      : OrderedTable[int, cmstring]
+    production*   : OrderedTable[cmstring, array[2, int]]
   IntermediateMap* = object
     name*: string
     size*: tuple[width, height: int]
@@ -33,6 +39,7 @@ type
         start_date   : string, # -int, int, int- | "" if no field in OLM/TMX file
     ]
     resources*: OrderedTable[int, DataResource] # ID, Resource object
+    locations*: OrderedTable[int, DataLocation] # ID, Resource object
     tileset_images*: tuple[
         terrain,
         locations,
@@ -49,7 +56,8 @@ type
     ]
     data_paths*: tuple[
         OLM_resources,
-        TSX_resources
+        TSX_resources,
+        TSX_locations
         : string
     ]
 #     errors: seq[string] # missing items should be guardrailed and noted here

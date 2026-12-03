@@ -72,6 +72,13 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
     # include `compatibility = CURRENT_VER
     # modifiers are reverse to `parseOLM` modifiers
     # -exportSettings- obj to hold paths? if it's .olm import, then it'd have those saves but available to overwrite?
+    # TODO: I KNOW! It will only happen when overwriting, in which case final file would be imported first, overwritten by new data
+    #       (keeping the paths from original) and exported, but into correct paths
+    # this however might make it harder for version migrations because it'd mean you need both formats to be coherently imported
+    # which would mean we need loose data reading for it to not throw errs
+    # PATHS
+    let path_olr = if imap.data_paths.OLM_resources != "": imap.data_paths.OLM_resources else: fmt"{proj_name}.olr"
+
     let olm_str = fmt"""
     build_version     = TODO
 
@@ -84,7 +91,7 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
     tileset_factions  = "{imap.tileset_images.factions}"
     tileset_system    = "{imap.tileset_images.system}"
     data_terrain      = TODO
-    data_resources    = "{proj_name}.olr"
+    data_resources    = "{path_olr}"
     data_locations    = TODO
 
     terrain = {layerExport(imap.layers.terrain, imap.size.width, -1)}
@@ -101,5 +108,36 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
         fuel    = {item.fuel}
         weight  = {item.weight}
         """.unindent()
-    writeFile("../maps/{proj_name}.olr", olr_str)
+    var oll_str = "" # empty, so it gets items iterated
+    for id, loc in imap.locations:
+        oll_str &= fmt"""
+        [tile.{id}]
+        name         = "{loc.name}"
+        bcond        = "{loc.bcond}"
+        storage_size = {loc.storage_size}
+        """.unindent()
+        if len(loc.production) > 0: # production items
+          var items : string
+          var prodc = 0
+          for i, k in loc.production:
+            var id_cm = $prodc # constructing the string | production ID (not item ID!)
+            if len(i) > 0: id_cm &= fmt" | {i[0]}"     # | main comment
+            if len(i) > 1: id_cm &= fmt" / {i[1]}"     # | subcomment
+            items &= &"\"{id_cm}\" = [{$i}, {k[0]}, {k[1]}], "
+            prodc += 1 # ups the production ID
+          if len(items) > 0: items = items[.. ^3] # removes trailing `,` if not empty
+          oll_str &= "production   = { " & items & " }\n"
+        if len(loc.storage) > 0: # storage items
+          # header
+          oll_str &= fmt"""
+          [tile.{id}.storage]
+          """.unindent()
+          for i, k in loc.storage: # items
+            let cm = if len(k) > 0: fmt" # {k[0]}" else: ""
+            oll_str &= fmt"""
+            {i} = "{$k}"{cm}
+            """.unindent()
+
+    writeFile(fmt"../maps/{proj_name}.olr", olr_str)
+    writeFile(fmt"../maps/{proj_name}.oll", oll_str)
     discard

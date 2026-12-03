@@ -14,6 +14,8 @@ FILES = [
     "maps/tamriel.olm",        # temporary TES stuff
     "maps/tamriel.olf",        # temporary TES stuff
     "maps/tamriel.olr",        # temporary TES stuff
+    "maps/tamriel.oll",        # temporary TES stuff
+    # "maps/tamriel.olt",        # temporary TES stuff
     # "maps/summerset.olm",
     "maps/tiled.js",
     "maps/tiled.md",
