@@ -30,6 +30,11 @@ type
     storage_size* : int
     storage*      : OrderedTable[int, cmstring]
     production*   : OrderedTable[cmstring, array[2, int]]
+  DataTerrain* = object
+    name*        : string
+    tbase*       : string
+    mv_cost*     : int
+    winter_tile* : ?int
   IntermediateMap* = object
     name*: string
     size*: tuple[width, height: int]
@@ -38,8 +43,9 @@ type
         start_coords : string, # -int, int-      | "" if no field in OLM/TMX file
         start_date   : string, # -int, int, int- | "" if no field in OLM/TMX file
     ]
+    terrain*:   OrderedTable[int, DataTerrain]  # ID, Terrain object
     resources*: OrderedTable[int, DataResource] # ID, Resource object
-    locations*: OrderedTable[int, DataLocation] # ID, Resource object
+    locations*: OrderedTable[int, DataLocation] # ID, Location object
     tileset_images*: tuple[
         terrain,
         locations,
@@ -55,8 +61,10 @@ type
         : seq[int]
     ]
     data_paths*: tuple[
+        OLM_terrain,
         OLM_resources,
         OLM_locations,
+        TSX_terrain,
         TSX_resources,
         TSX_locations
         : string
@@ -81,6 +89,7 @@ proc comp* (im1, im2: IntermediateMap): tuple[check: bool, text: string] =
     let nm = im1.name           == im2.name
     let sz = im1.size           == im2.size
     let pr = im1.properties     == im2.properties
+    let tr = im1.terrain        == im2.terrain
     let rs = im1.resources      == im2.resources
     let lc = im1.locations      == im2.locations
     let im = im1.tileset_images == im2.tileset_images
@@ -89,9 +98,10 @@ proc comp* (im1, im2: IntermediateMap): tuple[check: bool, text: string] =
     Name       : {nm}
     Size       : {sz}
     Properties : {pr}
+    Terrain    : {tr}
     Resources  : {rs}
     Locations  : {lc}
     Tilesets   : {im}
     Layers     : {ly}
     """.dedent()
-    result.check = nm and sz and pr and im and ly and rs and lc
+    result.check = nm and sz and pr and im and ly and rs and lc and tr

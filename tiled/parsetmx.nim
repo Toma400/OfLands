@@ -92,7 +92,21 @@ proc parseTMX* (file: string) : IntermediateMap =
           # - based on .tsx's tileset name, it goes back to .tmx's entry and provides offset (ensuring that it's correct tileset from that)
           # - parses data in tileset (currently: tRESOURCES only)
           case parseEnum[tilesetStandardNames](attr(tsxFile, "name")):
-            of tTERRAIN:   result.tileset_images.terrain   = getFileName(tsxImg); id_offset[lTERRAIN] = parseInt(attr(tileset, "firstgid"))
+            of tTERRAIN:
+                result.tileset_images.terrain   = getFileName(tsxImg)
+                result.data_paths.TSX_terrain   = tsx_path
+                id_offset[lTERRAIN]             = parseInt(attr(tileset, "firstgid"))
+                for tdata in tsxFile.items():
+                  if tag(tdata) == "tile": # terrain
+                    var ter_obj : DataTerrain
+                    for field in child(tdata, "properties").items():
+                      case attr(field, "name"):
+                        of "name":        ter_obj.name        = attr(field, "value")
+                        of "tbase":       ter_obj.tbase       = attr(field, "value")
+                        of "mv_cost":     ter_obj.mv_cost     = parseInt(attr(field, "value"))
+                        of "winter_tile": ter_obj.winter_tile = parseInt(attr(field, "value")).some
+                    result.terrain[parseInt(attr(tdata, "id"))] = ter_obj
+
             of tLOCATIONS:
                 result.tileset_images.locations = getFileName(tsxImg)
                 result.data_paths.TSX_locations = tsx_path
@@ -114,6 +128,7 @@ proc parseTMX* (file: string) : IntermediateMap =
                             if prtxt != "": loc_obj.production = parseProductionData(prtxt)            # | one-line string
                             else:           loc_obj.production = parseProductionData(innerText(field)) # | multi-line string
                     result.locations[parseInt(attr(ldata, "id"))] = loc_obj
+
             of tRESOURCES:
                 result.tileset_images.resources = getFileName(tsxImg)
                 result.data_paths.TSX_resources = tsx_path

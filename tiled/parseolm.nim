@@ -5,6 +5,7 @@
 ##########################################
 import std/strformat
 import std/strutils
+import std/options
 import parsecommon
 import parseutils
 import parsetoml
@@ -59,6 +60,7 @@ proc parseOLM* (file: string) : IntermediateMap =
         start_date   : OLMFile["start_date"].getStrFromElem()
     )
     block dataPaths:
+        result.data_paths.OLM_terrain   = OLMFile["data_terrain"].getStr("")
         result.data_paths.OLM_resources = OLMFile["data_resources"].getStr("")
         result.data_paths.OLM_locations = OLMFile["data_locations"].getStr("")
     result.tileset_images = (
@@ -78,6 +80,19 @@ proc parseOLM* (file: string) : IntermediateMap =
         width  : len(OLMFile["terrain"].getElems()[0]),
         height : len(OLMFile["terrain"].getElems())
     )
+    if result.data_paths.OLM_terrain != "": # TERRAIN GATHERING
+        let OLTFile = parseFile(replace(file, getFileName(file), result.data_paths.OLM_terrain))
+        if "tile" in OLTFile:
+          for ter in OLTFile["tile"].getTable().keys(): # ter == ter ID (str)
+            var ter_obj : DataTerrain
+            for k, v in OLTFile["tile"][ter].getTable():
+              case k:
+                of "name":        ter_obj.name        = v.getStr()
+                of "tbase":       ter_obj.tbase       = v.getStr()
+                of "mv_cost":     ter_obj.mv_cost     = v.getInt()
+                of "winter_tile": ter_obj.winter_tile = v.getInt().some
+            result.terrain[parseInt(ter)] = ter_obj
+
     if result.data_paths.OLM_resources != "": # RESOURCE GATHERING
         let OLRFile = parseFile(replace(file, getFileName(file), result.data_paths.OLM_resources))
         if "resource" in OLRFile:
@@ -90,6 +105,7 @@ proc parseOLM* (file: string) : IntermediateMap =
                 of "quality": res_obj.quality = v.getInt()
                 of "fuel":    res_obj.fuel    = v.getInt()
             result.resources[parseInt(res)] = res_obj
+
     if result.data_paths.OLM_locations != "": # LOCATION GATHERING
         let OLLFile = parseFile(replace(file, getFileName(file), result.data_paths.OLM_locations))
         if "tile" in OLLFile:
@@ -113,6 +129,7 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
     # this however might make it harder for version migrations because it'd mean you need both formats to be coherently imported
     # which would mean we need loose data reading for it to not throw errs
     # PATHS
+    let path_olt = if imap.data_paths.OLM_terrain   != "": imap.data_paths.OLM_terrain   else: fmt"{proj_name}.olt"
     let path_olr = if imap.data_paths.OLM_resources != "": imap.data_paths.OLM_resources else: fmt"{proj_name}.olr"
     let path_oll = if imap.data_paths.OLM_locations != "": imap.data_paths.OLM_locations else: fmt"{proj_name}.oll"
 
@@ -127,7 +144,7 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
     tileset_resources = "{imap.tileset_images.resources}"
     tileset_factions  = "{imap.tileset_images.factions}"
     tileset_system    = "{imap.tileset_images.system}"
-    data_terrain      = TODO
+    data_terrain      = "{path_olt}"
     data_resources    = "{path_olr}"
     data_locations    = "{path_oll}"
 
@@ -135,6 +152,16 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
     locations = {layerExport(imap.layers.locations, imap.size.width, -1)}
     roads = {layerExport(imap.layers.roads, imap.size.width, -1)}
     """.dedent()
+    var olt_str = "" # empty, so it gets items iterated
+    for id, ter in imap.terrain:
+        var optionals : string
+        if isSome(ter.winter_tile): optionals &= &"\nwinter_tile = {!ter.winter_tile}" # else defaults to empty string anyway
+        olt_str &= fmt"""
+        [tile.{id}]
+        mv_cost     = {ter.mv_cost}
+        name        = "{ter.name}"
+        tbase       = "{ter.tbase}"{optionals}
+        """.unindent()
     var olr_str = "" # empty, so it gets items iterated
     for id, item in imap.resources:
         olr_str &= fmt"""
@@ -175,6 +202,7 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
             {i} = "{$k}"{cm}
             """.unindent()
 
-    writeFile(fmt"../maps/{proj_name}.olr", olr_str)
-    writeFile(fmt"../maps/{proj_name}.oll", oll_str)
+    writeFile(fmt"../maps/{path_olt}", olt_str)
+    writeFile(fmt"../maps/{path_olr}", olr_str)
+    writeFile(fmt"../maps/{path_oll}", oll_str)
     discard
