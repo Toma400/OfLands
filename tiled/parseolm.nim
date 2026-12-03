@@ -19,6 +19,28 @@ proc getOLMLayerData (toml_elem: TomlValueRef, modifier: int = 0): seq[int] =
         for w in h.getElems():
             result.add(w.getInt() + modifier)
 
+proc parseStorageData (st_table: TomlTableRef): OrderedTable[int, cmstring] =
+    for rs_id, str in st_table:
+      result[parseInt(rs_id)] = *!str.getStr() # comments are not reachable with `parsetoml`, meaning .olm import is lossy
+
+proc parseProductionData (pd_table: TomlTableRef): OrderedTable[cmstring, array[2, int]] =
+    # `{ "0 | honey" = [32, 1, 1], "1 | wax" = [67, 7, 1] }`
+    #       ------idcm ----------arr
+    for idcm, arr in pd_table:
+      var cmstr : cmstring
+      let spl   = split(idcm, " | ")
+      if len(spl) == 2:
+        let cms = split(spl[1], " / ", 2) # spl[0] is production ID, so irrelevant (skipped)
+        for cm in cms:
+          cmstr += cm # adds comments
+      let parr = arr.getElems()
+      if len(parr) == 3: # the only correct count, [item ID, days, count]
+        cmstr.value = $parr[0].getInt() # item ID
+        result[cmstr] = [
+            parr[1].getInt(), # days
+            parr[2].getInt()  # count
+        ]
+
 proc layerExport (lyr: seq[int], width: int, modifier: int = 0): string =
     var needle = 0
     for tile in lyr:
@@ -36,8 +58,9 @@ proc parseOLM* (file: string) : IntermediateMap =
         start_coords : OLMFile["start_coordinates"].getStrFromElem(),
         start_date   : OLMFile["start_date"].getStrFromElem()
     )
-    block dataPaths: # TODO: how much of use it is with export using proj name anyway?
+    block dataPaths:
         result.data_paths.OLM_resources = OLMFile["data_resources"].getStr("")
+        result.data_paths.OLM_locations = OLMFile["data_locations"].getStr("")
     result.tileset_images = (
         terrain   : OLMFile["tileset_terrain"].getStr(),
         locations : OLMFile["tileset_locations"].getStr(),
@@ -67,6 +90,19 @@ proc parseOLM* (file: string) : IntermediateMap =
                 of "quality": res_obj.quality = v.getInt()
                 of "fuel":    res_obj.fuel    = v.getInt()
             result.resources[parseInt(res)] = res_obj
+    if result.data_paths.OLM_locations != "": # LOCATION GATHERING
+        let OLLFile = parseFile(replace(file, getFileName(file), result.data_paths.OLM_locations))
+        if "tile" in OLLFile:
+          for loc in OLLFile["tile"].getTable().keys(): # loc == loc ID (str)
+            var loc_obj : DataLocation
+            for k, v in OLLFile["tile"][loc].getTable():
+              case k:
+                of "name":         loc_obj.name         = v.getStr()
+                of "bcond":        loc_obj.bcond        = v.getStr()
+                of "storage_size": loc_obj.storage_size = v.getInt()
+                of "storage":      loc_obj.storage      = parseStorageData(v.getTable())
+                of "production":   loc_obj.production   = parseProductionData(v.getTable())
+            result.locations[parseInt(loc)] = loc_obj
 
 proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
     # include `compatibility = CURRENT_VER
@@ -78,6 +114,7 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
     # which would mean we need loose data reading for it to not throw errs
     # PATHS
     let path_olr = if imap.data_paths.OLM_resources != "": imap.data_paths.OLM_resources else: fmt"{proj_name}.olr"
+    let path_oll = if imap.data_paths.OLM_locations != "": imap.data_paths.OLM_locations else: fmt"{proj_name}.oll"
 
     let olm_str = fmt"""
     build_version     = TODO
@@ -92,7 +129,7 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
     tileset_system    = "{imap.tileset_images.system}"
     data_terrain      = TODO
     data_resources    = "{path_olr}"
-    data_locations    = TODO
+    data_locations    = "{path_oll}"
 
     terrain = {layerExport(imap.layers.terrain, imap.size.width, -1)}
     locations = {layerExport(imap.layers.locations, imap.size.width, -1)}

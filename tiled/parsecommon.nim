@@ -56,6 +56,7 @@ type
     ]
     data_paths*: tuple[
         OLM_resources,
+        OLM_locations,
         TSX_resources,
         TSX_locations
         : string
@@ -81,6 +82,7 @@ proc comp* (im1, im2: IntermediateMap): tuple[check: bool, text: string] =
     let sz = im1.size           == im2.size
     let pr = im1.properties     == im2.properties
     let rs = im1.resources      == im2.resources
+    let lc = im1.locations      == im2.locations
     let im = im1.tileset_images == im2.tileset_images
     let ly = im1.layers         == im2.layers
     result.text = fmt"""
@@ -88,7 +90,8 @@ proc comp* (im1, im2: IntermediateMap): tuple[check: bool, text: string] =
     Size       : {sz}
     Properties : {pr}
     Resources  : {rs}
+    Locations  : {lc}
     Tilesets   : {im}
     Layers     : {ly}
     """.dedent()
-    result.check = nm and sz and pr and im and ly and rs
+    result.check = nm and sz and pr and im and ly and rs and lc
