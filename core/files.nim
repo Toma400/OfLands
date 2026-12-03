@@ -80,28 +80,28 @@ proc parseResourcesFile* (olr_path: string): OrderedTable[int, Resource] =
 #################################################
 # LOCATIONS
 #################################################
-proc parseLocationOLDATA* (oldata_file: string): OrderedTable[int, LocationPrefab] =
+proc parseLocationFile* (oll_path: string): OrderedTable[int, LocationPrefab] =
     # parses .oldata file and returns tile definitions in an OrderedTable
-    log |: fmt"Parsing location .oldata file..."
-    let oldata = parseFile(fmt"tilesets/{oldata_file}")
-    for cat in oldata.getTable.keys():
+    log |: fmt"Parsing location file: {oll_path}"
+    let oll = parseFile(fmt"maps/{oll_path}")
+    for cat in oll.getTable.keys():
         if cat == "tile":
-            for tile_key in oldata["tile"].getTable.keys():
+            for tile_key in oll["tile"].getTable.keys():
                 # optional values
-                let lc_scap = if "storage_size" in oldata["tile"][tile_key]: oldata["tile"][tile_key]["storage_size"].getInt() else: 0
+                let lc_scap = if "storage_size" in oll["tile"][tile_key]: oll["tile"][tile_key]["storage_size"].getInt() else: 0
                 # not optional value, but useful for debugging
-                let lc_name = if "name"         in oldata["tile"][tile_key]: oldata["tile"][tile_key]["name"].getStr()         else: ""
+                let lc_name = if "name"         in oll["tile"][tile_key]: oll["tile"][tile_key]["name"].getStr()         else: ""
 
                 var lc_loot : OrderedTable[int, tuple[low, high: int]]
-                if "storage" in oldata["tile"][tile_key]:
+                if "storage" in oll["tile"][tile_key]:
                     log |: fmt"Parsing loot table for location: {tile_key} ({lc_name})..."
-                    for res_id, res_val in oldata["tile"][tile_key]["storage"].getTable():
+                    for res_id, res_val in oll["tile"][tile_key]["storage"].getTable():
                         lc_loot[parseInt(res_id)] = parseCountRange(res_val.getStr())
 
                 var lc_prod : Production
-                if "production" in oldata["tile"][tile_key]:
+                if "production" in oll["tile"][tile_key]:
                     log |: fmt"Parsing production table for location: {tile_key} ({lc_name})..."
-                    for prod_id, prod_data in oldata["tile"][tile_key]["production"].getTable():
+                    for prod_id, prod_data in oll["tile"][tile_key]["production"].getTable():
                         let prod_id_parsed = parseInt(prod_id.split(" | ")[0])
                         let prod_data_seq  = getElems(prod_data)
                         lc_prod[prod_id_parsed] = (res   : prod_data_seq[0].getInt(), # resource ID
@@ -109,8 +109,8 @@ proc parseLocationOLDATA* (oldata_file: string): OrderedTable[int, LocationPrefa
                                                    count : prod_data_seq[2].getInt()) # resource count produced
                 # initialises prefab, using default values if key not found
                 result[parseInt(tile_key)] = newLocationPrefab(
-                                                               lname   = oldata["tile"][tile_key]["name"].getStr(),
-                                                               bcond   = oldata["tile"][tile_key]["bcond"].getStr(),
+                                                               lname   = oll["tile"][tile_key]["name"].getStr(),
+                                                               bcond   = oll["tile"][tile_key]["bcond"].getStr(),
                                                                res_cap = lc_scap,
                                                                loot    = lc_loot,
                                                                prod    = lc_prod,

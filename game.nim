@@ -158,10 +158,12 @@ proc parseOLM (olm: TomlValueRef, ls: var OrderedTable[tuple[x, y: int], Locatio
     var ldefs_path  = olm["data_locations"].getStr()
     var rdefs_path  = olm["data_resources"].getStr()
     # before files are used, we ensure they exist
-    for f in [result.tterrain, result.tlocs, result.tsys, tdefs_path, ldefs_path]:
-        if not fileExists(Path(fmt"tilesets/{f}")): raise newException(Exception, fmt"Map file directs to missing file: {f}")
+    for f in [result.tterrain, result.tlocs, result.tsys]:
+        if not fileExists(Path(fmt"tilesets/{f}")): raise newException(Exception, fmt"Map file directs to missing tileset file: {f}")
+    for f in [rdefs_path, ldefs_path]: # TODO: should be also tdefs_path (and likely others?) but it's under rework for 0.1.3/exporter
+        if not fileExists(Path(fmt"maps/{f}")): raise newException(Exception, fmt"Map file directs to missing data file: {f}")
     result.tdefs = parseTerrainOLDATA(tdefs_path)
-    result.ldefs = parseLocationOLDATA(ldefs_path)
+    result.ldefs = parseLocationFile(ldefs_path)
     result.rdefs = parseResourcesFile(rdefs_path)
     # road mapping
     var roads_mapping: Table[tuple[x, y: int], int]
