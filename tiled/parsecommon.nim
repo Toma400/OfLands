@@ -79,7 +79,8 @@ type
         OLM_factions,
         TSX_terrain,
         TSX_resources,
-        TSX_locations
+        TSX_locations,
+        TSX_factions
         : string
     ]
 #     errors: seq[string] # missing items should be guardrailed and noted here

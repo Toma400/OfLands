@@ -42,10 +42,20 @@ proc parseProductionData (pd_table: TomlTableRef): OrderedTable[cmstring, array[
             parr[2].getInt()  # count
         ]
 
+proc parseResourcesData (rs_table: TomlTableRef): OrderedTable[tuple[x, y: int], OrderedTable[int, cmstring]] =
+    for coord_str, v in rs_table:
+      let coord_arr = split(coord_str, "__", 2)
+      if len(coord_arr) == 2: # correct coordinates
+        let coord = (x: parseInt(coord_arr[0]), y: parseInt(coord_arr[1]))
+        var items : OrderedTable[int, cmstring]
+        for rs_id, rs_count in rs_table[coord_str].getTable():
+            items[parseInt(rs_id)] = *!rs_count.getStr()
+        result[coord] = items
+
 proc layerExport (lyr: seq[int], width: int, modifier: int = 0): string =
     var needle = 0
     for tile in lyr:
-      if needle == 0: result &= "\n["
+      if needle == 0: result &= "\n    ["
       result &= fmt"{tile + modifier}"
       needle += 1
       if needle < width:    result &= ","
@@ -172,7 +182,6 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
 
     start_coordinates = [{imap.properties.start_coords}]
     start_date        = [{imap.properties.start_date}]
-    factions          = TODO
     tileset_terrain   = "{imap.tileset_images.terrain}"
     tileset_locations = "{imap.tileset_images.locations}"
     tileset_resources = "{imap.tileset_images.resources}"
@@ -268,4 +277,6 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
     writeFile(fmt"../maps/{path_olt}", olt_str)
     writeFile(fmt"../maps/{path_olr}", olr_str)
     writeFile(fmt"../maps/{path_oll}", oll_str)
+    writeFile(fmt"../maps/{path_olf}", olf_str)
+    # writeFile(fmt"../maps/{proj_name}.olm", olm_str)
     discard

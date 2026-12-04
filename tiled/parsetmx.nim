@@ -23,6 +23,7 @@ type
     lTERRAIN   = "Landscape"
     lLOCATIONS = "Locations"
     lROADS     = "Roads"
+    lFACTIONS  = "Settlements"
 
 proc getTMXLayerData (str_elem: string, offset: int): seq[int] =
     # offset is used because Tiled doesn't use layer-specific IDs and instead each layer has range it uses
@@ -63,6 +64,31 @@ proc parseProductionData (str: string): OrderedTable[cmstring, array[2, int]] =
               cms += strip(y[2])                                             # | adds secondary comment
               result[cms] = [parseInt(strip(y[0])), parseInt(strip(y[1]))]   # | and performs regular assignments
           else: discard # other values can't happen (maxsplit ensures that)
+
+proc parseResourcesData (str: string): OrderedTable[tuple[x, y: int], OrderedTable[int, cmstring]] =
+    var itable : OrderedTable[int, cmstring]
+    var coords : tuple[x, y: int] # pointer to coords
+    # ^ if not set, defaults to (0, 0) which may be problematic if you make settlement on those coords? but that's super edge case
+    for line in split(str, "\n"):
+      if startsWith(line, "[") and "]" in line: # header
+          var coord_str : cmstring # cmstr used for future usage of district system
+          for char in line:
+              if char == '[': discard # skip opening
+              elif char == ']': break # end of entry (any further text is skipped, later on should be included as cmstring comment)
+              else: coord_str.value &= char
+          let coord_arr = split(coord_str.value, ",")
+          if len(coord_arr) == 2:
+              coords = (x: parseInt(strip(coord_arr[0])), y: parseInt(strip(coord_arr[1])))
+              clear(itable) # resets the table
+      elif ":" in line: # item entry (requires [coords] but if not set, will default to (0, 0)? which will not be loaded by game)
+          let spl = split(line, ":", 2)
+          let idc = split(spl[0], "|", 2)
+          if len(spl) == 2:
+              var count = *!strip(spl[1])
+              if len(idc) == 2:
+                  count += strip(idc[1]) # comment addition
+              itable[parseInt(strip(idc[0]))] = count # registering item in intermediary table
+              result[coords] = itable # registering all items in the coordinates (overwrites on each item with expanding table)
 
 proc parseTMX* (file: string) : IntermediateMap =
     let xmlFile = loadXML(file)
@@ -145,7 +171,35 @@ proc parseTMX* (file: string) : IntermediateMap =
                           of "quality": res_obj.quality = parseInt(attr(field, "value"))
                           of "weight":  res_obj.weight  = parseInt(attr(field, "value"))
                     result.resources[parseInt(attr(idata, "id"))] = res_obj
-            of tFACTIONS:  result.tileset_images.factions  = getFileName(tsxImg)
+            of tFACTIONS:
+                result.tileset_images.factions  = getFileName(tsxImg)
+                result.data_paths.TSX_factions  = tsx_path
+                id_offset[lFACTIONS]            = parseInt(attr(tileset, "firstgid"))
+                for fdata in tsxFile.items():
+                  if tag(fdata) == "tile": # faction?
+                    let tile_id = parseInt(attr(fdata, "id"))
+                    if tile_id < result.properties.factions_count: # faction items
+                      var fac_obj : DataFaction
+                      for field in child(fdata, "properties").items():
+                          case attr(field, "name"):
+                            of "name": fac_obj.name = attr(field, "value")
+                            of "start_coords":
+                                let coords = split(attr(field, "value"), ",", 2)
+                                if len(coords) == 2:
+                                  fac_obj.start_coordinates = [parseInt(strip(coords[0])), parseInt(strip(coords[1]))].some
+                      result.factions[tile_id + 1] = fac_obj
+
+                    else: # settlement items
+                      var set_obj : DataSettlement
+                      for field in child(fdata, "properties").items():
+                          case attr(field, "name"):
+                            of "name":           set_obj.name      = attr(field, "value")
+                            of "tier":           set_obj.tier      = attr(field, "value")
+                            of "kingdom":        set_obj.kingdom   = parseInt(attr(field, "value"))
+                            of "tile_resources": set_obj.resources = parseResourcesData(innerText(field))
+                            # since ^ requires coordinates _and_ resources, skips the one-line data as not suitable enough for parsing
+                      result.settlements[parseInt(attr(fdata, "id"))] = set_obj
+
             of tSYSTEM:    result.tileset_images.system    = getFileName(tsxImg)
             # optionals (only ID offset)
             of toROADS:    id_offset[lROADS] = parseInt(attr(tileset, "firstgid"))
@@ -156,6 +210,7 @@ proc parseTMX* (file: string) : IntermediateMap =
             of lTERRAIN:   result.layers.terrain   = getTMXLayerData(child(layer, "data").innerText, if lTERRAIN   in id_offset: id_offset[lTERRAIN]   else: 0)
             of lLOCATIONS: result.layers.locations = getTMXLayerData(child(layer, "data").innerText, if lLOCATIONS in id_offset: id_offset[lLOCATIONS] else: 0)
             of lROADS:     result.layers.roads     = getTMXLayerData(child(layer, "data").innerText, if lROADS     in id_offset: id_offset[lROADS]     else: 0)
+            of lFACTIONS:  result.layers.factions  = getTMXLayerData(child(layer, "data").innerText, if lFACTIONS  in id_offset: id_offset[lFACTIONS]  else: 0)
         except ValueError: discard # skips any additional layers added
     result.name = getFileName(file).replace(".tmx", "")
     result.size = (
