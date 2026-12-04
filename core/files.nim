@@ -120,6 +120,6 @@ proc parseLocationFile* (oll_path: string): OrderedTable[int, LocationPrefab] =
 # FACTIONS
 #################################################
 proc getFactionFile* (olm: TomlValueRef): string =
-    if olm.hasKey("factions"):
-        return olm["factions"].getStr()
+    if olm.hasKey("data_factions"):
+        return olm["data_factions"].getStr()
     return "" # aka "no file provided, start with only player"

@@ -15,17 +15,15 @@ FILES = [
     "maps/tamriel.olf",        # temporary TES stuff
     "maps/tamriel.olr",        # temporary TES stuff
     "maps/tamriel.oll",        # temporary TES stuff
-    # "maps/tamriel.olt",        # temporary TES stuff
+    "maps/tamriel.olt",        # temporary TES stuff
     # "maps/summerset.olm",
     "maps/tiled.js",
     "maps/tiled.md",
     #"music",                   # pure folder!?
     # INCLUDE `tamriel` soundtrack when music works!
-    "tilesets/land.oldata",
     "tilesets/land.png",
     "tilesets/locs.oldata",
     "tilesets/locs.png",
-    "tilesets/ptr_locs.oldata",   # temporary TES stuff
     "tilesets/ptr_locs.png",      # temporary TES stuff
     "tilesets/factions_ptr.png",  # temporary TES stuff
     "tilesets/resources_ptr.png", # temporary TES stuff

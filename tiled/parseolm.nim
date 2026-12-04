@@ -59,7 +59,7 @@ proc layerExport (lyr: seq[int], width: int, modifier: int = 0): string =
       result &= fmt"{tile + modifier}"
       needle += 1
       if needle < width:    result &= ","
-      elif needle == width: result &= "],"; needle = 0
+      elif needle == width: result &= ",],"; needle = 0
     result = fmt"""[{result}
     ]""".dedent()
 
@@ -178,7 +178,7 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
     let path_olf = if imap.data_paths.OLM_factions  != "": imap.data_paths.OLM_factions  else: fmt"{proj_name}.olf"
 
     let olm_str = fmt"""
-    build_version     = TODO
+    build_version     = "TODO"
 
     start_coordinates = [{imap.properties.start_coords}]
     start_date        = [{imap.properties.start_date}]
@@ -278,5 +278,4 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
     writeFile(fmt"../maps/{path_olr}", olr_str)
     writeFile(fmt"../maps/{path_oll}", oll_str)
     writeFile(fmt"../maps/{path_olf}", olf_str)
-    # writeFile(fmt"../maps/{proj_name}.olm", olm_str)
-    discard
+    writeFile(fmt"../maps/{proj_name}.olm", olm_str)

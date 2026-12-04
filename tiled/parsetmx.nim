@@ -6,6 +6,7 @@
 import std/xmlparser
 import std/xmltree
 import std/strutils
+import std/sequtils
 import std/tables
 import parsecommon
 import parseutils
@@ -198,7 +199,8 @@ proc parseTMX* (file: string) : IntermediateMap =
                             of "kingdom":        set_obj.kingdom   = parseInt(attr(field, "value"))
                             of "tile_resources": set_obj.resources = parseResourcesData(innerText(field))
                             # since ^ requires coordinates _and_ resources, skips the one-line data as not suitable enough for parsing
-                      result.settlements[parseInt(attr(fdata, "id"))] = set_obj
+                      if set_obj.name != "" and set_obj.tier != "" and set_obj.kingdom != 0:
+                          result.settlements[parseInt(attr(fdata, "id"))] = set_obj
 
             of tSYSTEM:    result.tileset_images.system    = getFileName(tsxImg)
             # optionals (only ID offset)
