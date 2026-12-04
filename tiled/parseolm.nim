@@ -55,14 +55,15 @@ proc layerExport (lyr: seq[int], width: int, modifier: int = 0): string =
 
 proc parseOLM* (file: string) : IntermediateMap =
     let OLMFile = parseFile(file)
-    result.properties = (
-        start_coords : OLMFile["start_coordinates"].getStrFromElem(),
-        start_date   : OLMFile["start_date"].getStrFromElem()
-    )
+    block properties:
+        result.properties.start_coords = OLMFile["start_coordinates"].getStrFromElem()
+        result.properties.start_date   = OLMFile["start_date"].getStrFromElem()
+        # factions count is done later in parsing (.olf parsing)
     block dataPaths:
         result.data_paths.OLM_terrain   = OLMFile["data_terrain"].getStr("")
         result.data_paths.OLM_resources = OLMFile["data_resources"].getStr("")
         result.data_paths.OLM_locations = OLMFile["data_locations"].getStr("")
+        result.data_paths.OLM_factions  = OLMFile["data_factions"].getStr("")
     result.tileset_images = (
         terrain   : OLMFile["tileset_terrain"].getStr(),
         locations : OLMFile["tileset_locations"].getStr(),
@@ -70,11 +71,11 @@ proc parseOLM* (file: string) : IntermediateMap =
         factions  : OLMFile["tileset_factions"].getStr(),
         system    : OLMFile["tileset_system"].getStr(),
     )
-    result.layers = (
-        terrain   : getOLMLayerData(OLMFile["terrain"], 1),   # <- this ideally should be moved out of .olm
-        locations : getOLMLayerData(OLMFile["locations"], 1), # <- this ideally should be moved out of .olm
-        roads     : getOLMLayerData(OLMFile["roads"], 1)      # <- this ideally should be moved out of .olm
-    )
+    block layers:
+        result.layers.terrain   = getOLMLayerData(OLMFile["terrain"], 1)   # <- this ideally should be moved out of .olm
+        result.layers.locations = getOLMLayerData(OLMFile["locations"], 1) # <- this ideally should be moved out of .olm
+        result.layers.roads     = getOLMLayerData(OLMFile["roads"], 1)     # <- this ideally should be moved out of .olm
+        # faction layer is set up further down (.olf parsing)
     result.name = getFileName(file).replace(".olm", "")
     result.size = ( # TODO: needs error handling if empty
         width  : len(OLMFile["terrain"].getElems()[0]),
@@ -121,6 +122,37 @@ proc parseOLM* (file: string) : IntermediateMap =
                 of "production":   loc_obj.production   = parseProductionData(v.getTable())
             result.locations[parseInt(loc)] = loc_obj
 
+    if result.data_paths.OLM_factions != "": # FACTION GATHERING
+        let OLFFile = parseFile(replace(file, getFileName(file), result.data_paths.OLM_factions))
+        if "map" in OLFFile: # map parsing
+          if "settlements" in OLFFile["map"].getTable():
+            result.layers.factions = getOLMLayerData(OLFFile["map"]["settlements"], 1)
+
+        if "kingdom" in OLFFile: # faction parsing
+          var fac_len = 0
+          for fac in OLFFile["kingdom"].getTable().keys(): # fac == fac ID (str)
+            var fac_obj : DataFaction
+            for k, v in OLFFile["kingdom"][fac].getTable():
+              case k:
+                of "name": fac_obj.name = v.getStr()
+                of "start_coordinates":
+                  let arr = v.getElems()
+                  fac_obj.start_coordinates = [arr[0].getInt(), arr[1].getInt()].some
+            result.factions[parseInt(fac)] = fac_obj
+            fac_len += 1
+          result.properties.factions_count = fac_len # setting up the properties
+
+        if "settlement" in OLFFile: # settlement parsing
+          for set in OLFFile["settlement"].getTable().keys(): # set == set ID (str)
+            var set_obj : DataSettlement
+            for k, v in OLFFile["settlement"][set].getTable():
+              case k:
+                of "name":      set_obj.name      = v.getStr()
+                of "tier":      set_obj.tier      = v.getStr()
+                of "kingdom":   set_obj.kingdom   = v.getInt()
+                of "resources": set_obj.resources = parseResourcesData(v.getTable())
+            result.settlements[parseInt(set)] = set_obj
+
 proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
     # include `compatibility = CURRENT_VER
     # modifiers are reverse to `parseOLM` modifiers
@@ -131,8 +163,9 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
     # which would mean we need loose data reading for it to not throw errs
     # PATHS
     let path_olt = if imap.data_paths.OLM_terrain   != "": imap.data_paths.OLM_terrain   else: fmt"{proj_name}.olt"
-    let path_olr = if imap.data_paths.OLM_resources != "": imap.data_paths.OLM_resources else: fmt"{proj_name}.olr"
     let path_oll = if imap.data_paths.OLM_locations != "": imap.data_paths.OLM_locations else: fmt"{proj_name}.oll"
+    let path_olr = if imap.data_paths.OLM_resources != "": imap.data_paths.OLM_resources else: fmt"{proj_name}.olr"
+    let path_olf = if imap.data_paths.OLM_factions  != "": imap.data_paths.OLM_factions  else: fmt"{proj_name}.olf"
 
     let olm_str = fmt"""
     build_version     = TODO
@@ -146,8 +179,9 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
     tileset_factions  = "{imap.tileset_images.factions}"
     tileset_system    = "{imap.tileset_images.system}"
     data_terrain      = "{path_olt}"
-    data_resources    = "{path_olr}"
     data_locations    = "{path_oll}"
+    data_resources    = "{path_olr}"
+    data_factions     = "{path_olf}"
 
     terrain = {layerExport(imap.layers.terrain, imap.size.width, -1)}
     locations = {layerExport(imap.layers.locations, imap.size.width, -1)}
@@ -163,16 +197,6 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
         mv_cost        = {ter.mv_cost}
         name           = "{ter.name}"
         tbase          = "{ter.tbase}"{optionals}
-        """.unindent()
-    var olr_str = "" # empty, so it gets items iterated
-    for id, item in imap.resources:
-        olr_str &= fmt"""
-        [resource.{id}]
-        name    = "{item.name}"
-        index   = {id}
-        quality = {item.quality}
-        fuel    = {item.fuel}
-        weight  = {item.weight}
         """.unindent()
     var oll_str = "" # empty, so it gets items iterated
     for id, loc in imap.locations:
@@ -203,7 +227,44 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
             oll_str &= fmt"""
             {i} = "{$k}"{cm}
             """.unindent()
-
+    var olr_str = "" # empty, so it gets items iterated
+    for id, item in imap.resources:
+        olr_str &= fmt"""
+        [resource.{id}]
+        name    = "{item.name}"
+        index   = {id}
+        quality = {item.quality}
+        fuel    = {item.fuel}
+        weight  = {item.weight}
+        """.unindent()
+    var olf_str = "" # empty, so it gets items iterated
+    for id, fac in imap.factions:
+        var optionals : string
+        if isSome(fac.start_coordinates): optionals &= &"\nstart_coordinates = {!fac.start_coordinates}" # else defaults to empty string anyway
+        olf_str &= fmt"""
+        [kingdom.{id}]
+        name              = "{fac.name}"{optionals}
+        """.unindent()
+    for id, set in imap.settlements:
+        olf_str &= fmt"""
+        [settlement.{id}]
+        kingdom = {set.kingdom}
+        name    = "{set.name}"
+        tier    = "{set.tier}"
+        """.unindent()
+        for coord, res_table in set.resources:
+            olf_str &= fmt"""
+            [settlement.{id}.resources.{coord.x}__{coord.y}]
+            """.unindent()
+            for res_id, cmstr in res_table:
+                var cm = if len(cmstr) > 0: fmt" # {cmstr[0]}" else: ""
+                olf_str &= fmt"""
+                {res_id} = "{cmstr}"{cm}
+                """.unindent()
+    olf_str &= fmt"""
+    [map]
+    settlements = {layerExport(imap.layers.factions, imap.size.width, -1)}
+    """.unindent()
     writeFile(fmt"../maps/{path_olt}", olt_str)
     writeFile(fmt"../maps/{path_olr}", olr_str)
     writeFile(fmt"../maps/{path_oll}", oll_str)

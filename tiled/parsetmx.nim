@@ -79,8 +79,9 @@ proc parseTMX* (file: string) : IntermediateMap =
 
     for property in map_properties.items():
       case attr(property, "name"):
-        of "start_coords": result.properties.start_coords = attr(property, "value") # evaluates to "" if tag doesn't exist/empty/no 'value' attr
-        of "start_date":   result.properties.start_date   = attr(property, "value") # evaluates to "" if tag doesn't exist/empty/no 'value' attr
+        of "start_coords":   result.properties.start_coords   = attr(property, "value") # evaluates to "" if tag doesn't exist/empty/no 'value' attr
+        of "start_date":     result.properties.start_date     = attr(property, "value") # evaluates to "" if tag doesn't exist/empty/no 'value' attr
+        of "factions_count": result.properties.factions_count = parseInt(attr(property, "value"))
     for tileset in tileset_files.items():
         let tsx_path = attr(tileset, "source")
         let tsxFile  = loadXML(file.replace(getFileName(file), tsx_path))

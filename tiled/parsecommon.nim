@@ -36,17 +36,27 @@ type
     mv_cost*        : int
     winter_tile*    : ?int
     winter_mv_cost* : ?int
+  DataFaction* = object
+    name*              : string
+    start_coordinates* : ?array[2, int]
+  DataSettlement* = object
+    name*      : string
+    tier*      : string
+    kingdom*   : int
+    resources* : OrderedTable[tuple[x, y: int], OrderedTable[int, cmstring]]
   IntermediateMap* = object
     name*: string
     size*: tuple[width, height: int]
     properties*: tuple[
-        #factions_count : ?int
-        start_coords : string, # -int, int-      | "" if no field in OLM/TMX file
-        start_date   : string, # -int, int, int- | "" if no field in OLM/TMX file
+        factions_count : int,
+        start_coords   : string, # -int, int-      | "" if no field in OLM/TMX file
+        start_date     : string, # -int, int, int- | "" if no field in OLM/TMX file
     ]
-    terrain*:   OrderedTable[int, DataTerrain]  # ID, Terrain object
-    resources*: OrderedTable[int, DataResource] # ID, Resource object
-    locations*: OrderedTable[int, DataLocation] # ID, Location object
+    terrain*:     OrderedTable[int, DataTerrain]    # ID, Terrain object
+    resources*:   OrderedTable[int, DataResource]   # ID, Resource object
+    locations*:   OrderedTable[int, DataLocation]   # ID, Location object
+    factions*:    OrderedTable[int, DataFaction]    # ID, Faction object
+    settlements*: OrderedTable[int, DataSettlement] # ID, Settlement object
     tileset_images*: tuple[
         terrain,
         locations,
@@ -56,6 +66,7 @@ type
         : string
     ]
     layers*: tuple[ # please use TMX's IDing (0 for no tile), OLM import/export have modifier allowing resync
+        factions,
         terrain,
         locations,
         roads
@@ -65,6 +76,7 @@ type
         OLM_terrain,
         OLM_resources,
         OLM_locations,
+        OLM_factions,
         TSX_terrain,
         TSX_resources,
         TSX_locations
@@ -81,8 +93,9 @@ proc newProject* (size : tuple[width, height: int],
     result.size = size
     result.name = name
     result.properties = ( # SHOULD BE SELECTED EVENTUALLY
-        start_coords : "",
-        start_date   : "",
+        factions_count : 0,
+        start_coords   : "",
+        start_date     : "",
     )
     # TODO: for l in result.layers: l = newSeq[int](size.width * size.height) # default 0 value is exactly what we want
 
@@ -93,16 +106,20 @@ proc comp* (im1, im2: IntermediateMap): tuple[check: bool, text: string] =
     let tr = im1.terrain        == im2.terrain
     let rs = im1.resources      == im2.resources
     let lc = im1.locations      == im2.locations
+    let fc = im1.factions       == im2.factions
+    let st = im1.settlements    == im2.settlements
     let im = im1.tileset_images == im2.tileset_images
     let ly = im1.layers         == im2.layers
     result.text = fmt"""
-    Name       : {nm}
-    Size       : {sz}
-    Properties : {pr}
-    Terrain    : {tr}
-    Resources  : {rs}
-    Locations  : {lc}
-    Tilesets   : {im}
-    Layers     : {ly}
+    Name        : {nm}
+    Size        : {sz}
+    Properties  : {pr}
+    Terrain     : {tr}
+    Locations   : {lc}
+    Resources   : {rs}
+    Factions    : {fc}
+    Settlements : {st}
+    Tilesets    : {im}
+    Layers      : {ly}
     """.dedent()
-    result.check = nm and sz and pr and im and ly and rs and lc and tr
+    result.check = nm and sz and pr and im and ly and rs and lc and tr and fc and st
