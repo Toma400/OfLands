@@ -31,6 +31,7 @@ FILES = [
     "tilesets/system.png",
     "OfLands.exe",
     "OfLandsConfigurator.exe",   # probably temporary
+    "OfLandsMapExporter.exe",
     "oflands.ini",
     "ol.ico",
     "ol.png",

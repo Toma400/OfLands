@@ -2,12 +2,14 @@ import std/strutils
 import std/tables
 import core/settlement
 import core/location
+import core/cultures
 import core/entity
 
 type
   Kingdom* = object
     name*      : string
     number*    : int
+    culture*   : int                   # default to 0, so `noCulture` fallback
     locations* : seq[tuple[x, y: int]] # coordinates to `MapData.mapping` Tile
     entities*  : seq[Entity]
     settlems*  : seq[Settlement]

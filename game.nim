@@ -15,6 +15,7 @@ import core/render/colours
 import core/settlement
 import core/resources
 import core/location
+import core/cultures
 import core/logging
 import core/entity
 import core/files
@@ -50,6 +51,7 @@ type
   Map* = object
     data*     : MapData
     move*     : (int, int)                               # cell move from (0,0)
+    cultures* : OrderedTable[int, Culture]               # cultures registered in game
     kingdoms* : OrderedTable[int, Kingdom]               # kingdoms used in game, searchable by index (should start from 1 upwards)
     locs*     : OrderedTable[tuple[x, y: int], Location] # Locations for production/cost reference
     time*     : tuple[year, month, day, hour: int]

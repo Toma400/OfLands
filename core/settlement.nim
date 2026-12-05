@@ -11,7 +11,7 @@ type
     CITY    = 2
     POLIS   = 3
     # special types
-    TENT    = 4
+    CAMP    = 4
     CASTLE  = 5
   SettlementTile* = ref object # Tile variation that covers data of particular tile
     settlem* : Settlement
@@ -27,8 +27,8 @@ type
     owner* : int
 
 const TIER_STR* = { # string representation for .olf parsing
-    "camp":    TENT,   # alias
-    "tent":    TENT,
+    "camp":    CAMP,   # alias
+    "tent":    CAMP,
     "fort":    CASTLE, # alias
     "castle":  CASTLE,
     "village": VILLAGE,
@@ -71,5 +71,5 @@ proc storageCap* (st: SettlementTile): int =
       of TOWN:    result +=  50 # 30
       of CITY:    result +=  75 # 50
       of POLIS:   result += 100 # 75
-      of TENT:    result +=  15 # 10
+      of CAMP:    result +=  15 # 10
       of CASTLE:  result +=  30 # 25

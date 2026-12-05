@@ -274,8 +274,8 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
     [map]
     settlements = {layerExport(imap.layers.factions, imap.size.width, -1)}
     """.unindent()
-    writeFile(fmt"../maps/{path_olt}", olt_str)
-    writeFile(fmt"../maps/{path_olr}", olr_str)
-    writeFile(fmt"../maps/{path_oll}", oll_str)
-    writeFile(fmt"../maps/{path_olf}", olf_str)
-    writeFile(fmt"../maps/{proj_name}.olm", olm_str)
+    writeFile(fmt"maps/{path_olt}", olt_str)
+    writeFile(fmt"maps/{path_olr}", olr_str)
+    writeFile(fmt"maps/{path_oll}", oll_str)
+    writeFile(fmt"maps/{path_olf}", olf_str)
+    writeFile(fmt"maps/{proj_name}.olm", olm_str)

@@ -77,7 +77,7 @@ var log* = initLog()
 #=====================================
 # SYNTAX SUGAR
 #=====================================
-proc `|`* (msg: string, mtype: LogMessageType): tuple[msg: string, mtype: LogMessageType] =
+proc `[]`* (msg: string, mtype: LogMessageType): tuple[msg: string, mtype: LogMessageType] =
     return (msg, mtype)
 
 # proc `>`* (t1, t2: tuple[msg: string, mtype: LogMessageType]): tuple[msg_start: string, mtype1: LogMessageType,
@@ -88,9 +88,9 @@ proc `|:`* (l: Log, msg: string) =
     # alias | allows for `log |: "message"` syntax (of default INFO type)
     logMsg(l, msg)
 
-# proc `|:`* (l: Log, m: tuple[msg: string, mtype: LogMessageType]) =
-#     # alias | allows for `log |: "message" | TYPE` syntax
-#     logMsg(l, m.msg, m.mtype)
+proc `|:`* (l: Log, m: tuple[msg: string, mtype: LogMessageType]) =
+    # alias | allows for `log |: "message"[TYPE]` syntax
+    logMsg(l, m.msg, m.mtype)
 
 template `|>`* (l: Log, msg: string, process: untyped) =
     # starts block while prompting logging process at the start (of default INFO type)
@@ -98,12 +98,11 @@ template `|>`* (l: Log, msg: string, process: untyped) =
     l |: msg
     process
 
-# TODO: below doesn't work for some reason
-# template `|>`* (l: Log, m: tuple[msg: string, mtype: LogMessageType], process: untyped) =
-#     # starts block while prompting logging process at the start
-#     # `log |> str | TYPE:`
-#     l |: m.msg | m.mtype
-#     process
+template `|>`* (l: Log, m: tuple[msg: string, mtype: LogMessageType], process: untyped) =
+    # starts block while prompting logging process at the start
+    # `log |> str[TYPE]:`
+    l |: m
+    process
 #
 # template process* (l: Log, m: tuple[msg_start: string, mtype1: LogMessageType, msg_end: string, mtype2: LogMessageType], process: untyped) =
 #     # starts block while prompting logging process at the start and end
