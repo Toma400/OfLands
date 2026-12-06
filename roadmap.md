@@ -6,22 +6,17 @@ Ideas for versioning:
 - 0.2.x - game-breaking, technical revamps
 - 0.3.x - actual gameplay introduction
 
-### 0.1.3.
-- **theme**: "entity movement"
+### 0.1.3
+- **theme**: "cultures"
 - pre-planning
   - Of Lands' doc, edited and adjusted to new goals, having split off technical section
 - mvp
-  - entities' rework, separate tileset/.ole file so it's no longer under system files
-  - entities' movement
-    - system for 'planning' the move and calculating cost/turn count
-    - per-tile differences in speed
-  - claimage of unowned locations
+  - introduction of cultures (.olc file / export) and minimal features related
+    - most of cultures' features will appear after 0.1.3 still, since there's little
+      to currently _do_ within the framework (can't hire entities or build locations nor
+      buildings)
   - order resources by index instead of order of inputting
   - GUI
-    - introduce tabs, switching context from tile overview to entity list
-    - have 'entity focus' that would use `ptr Entity | None` that would mean selection
-      of entity and change GUI to have unique "entity management"
-    - add entity movement menu/mode for planning it
     - resource/entity list should be reworked to imitate listbox more closely (arrows)
     - ```py
       SettlementTile/Location = object
@@ -41,6 +36,7 @@ Ideas for versioning:
       ```
     - the above can make all OrderedTable storing resources/production easily movable to
       just Table format, since the order would be decided on seq level
+    - introduce tabs feature (invisible/off, but prepared for 0.1.4 is possible)
   - Configurator enabling possibility to start as new faction (use of `Lord Britain` lol,
     but also yielding you settler entity to place as easier test)
   - Tiled Exporter
@@ -92,7 +88,6 @@ Ideas for versioning:
       20 = "10-12" # meat
       23 = "4-7" # bread
       ```
-  - ensure faction owned locations show on FACTION map mode differently?
   - technicals
     - exporter: separate Tamriel map from pack, so no-map version can be uploaded upon release
       - laptop: provide "vanilla" map for release
@@ -107,6 +102,22 @@ Ideas for versioning:
     - location counter for factions?
 
 ### 0.1.4
+- **theme**: "entity movement"
+- mvp
+  - entities' rework, separate tileset/.ole file so it's no longer under system files
+  - entities' movement
+    - system for 'planning' the move and calculating cost/turn count
+    - per-tile differences in speed
+  - claimage of unowned locations
+  - GUI
+    - turn on tabs, switching context from tile overview to entity list
+    - have 'entity focus' that would use `ptr Entity | None` that would mean selection
+      of entity and change GUI to have unique "entity management"
+    - add entity movement menu/mode for planning it
+- scope creep
+  - ensure faction owned locations show on FACTION map mode differently?
+
+### 0.1.5
 - **theme**: "entity-settlement interaction"
 - mvp
   - adding possibility to view storage if owned entity stands on loc/settlement of
@@ -124,10 +135,6 @@ Ideas for versioning:
     - blocking non-same-faction interaction (trade will be established later, but would
       include not obvious "agreed" exchange, but haggling/requests of resources, which
       could be denied)
-
-### 0.1.5
-- **theme**: cultures
-- cultures introduced
 
 ### 0.1.6
 - **theme**: buildings

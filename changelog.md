@@ -6,6 +6,7 @@ Versions:
   - [0.1.0](#0.1.0)
 
 ### 0.1.3
+- introduced cultures feature
 - file changes
   - `.oldata` format was withdrawn in favour of separate, more coherent `.oll` and `.olt`
     ones (now stored along other map files)
