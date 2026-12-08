@@ -145,6 +145,15 @@ proc productionPhase* (m: var Map) =
                     l.prod_ct[p_id] = 0
                     addResources(l, m.data.rdefs[r.res], MAP_GEN, r.count)
 
+proc getCultureParents* (m: Map, culture_checked: Culture): seq[Culture] =
+    # returns sequence of parent cultures, in order placing origin at [^1]
+    var cch = culture_checked # overwritable each iteration
+    while true:
+      if cch.parent != 0:
+        add(result, m.cultures[cch.parent])
+        cch = m.cultures[cch.parent] # next iteration checking the parent
+      else: break
+
 proc parseOLM (olm: TomlValueRef, ls: var OrderedTable[tuple[x, y: int], Location]): MapData =
     # - olm : .olm file parsed by `newMap` into TomlValueRef object
     # check keys before we proceed
@@ -335,6 +344,7 @@ proc newMap* (olm_file: string, player_kingdom: tuple[nb: int, nm: string]): Map
     let pix         = if player_kingdom.nb > 0: player_kingdom.nb else: 1 # checks for positive number
 
     result.data     = parseOLM(olm, result.locs)
+    result.cultures = parseCultures(getCultureFile(olm))
     result.kingdoms = parseFactions(getFactionFile(olm), result, pix, player_kingdom.nm)
     result.move     = getInitialCoords(olm, result.kingdoms[pix])
     result.time     = parseDate(olm)

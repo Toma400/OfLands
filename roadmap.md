@@ -114,6 +114,7 @@ Ideas for versioning:
     - have 'entity focus' that would use `ptr Entity | None` that would mean selection
       of entity and change GUI to have unique "entity management"
     - add entity movement menu/mode for planning it
+  - ability to hire entities? in settlements and/or inns
 - scope creep
   - ensure faction owned locations show on FACTION map mode differently?
 

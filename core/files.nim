@@ -3,10 +3,12 @@
 # FILES
 # Module for all parsing
 #################################################
+import std/private/oscommon
 import std/strformat
 import std/strutils
 import parsetoml
 import resources
+import cultures
 import location
 import logging
 import common
@@ -38,7 +40,7 @@ proc parseCountRange* (cr: string): tuple[low, high: int] =
 # FILES
 #################################################
 proc parseTerrainFile* (olt_path: string): OrderedTable[int, TilePrefab] =
-    # parses .oldata file and returns tile definitions in an OrderedTable
+    # parses .olt file and returns tile definitions in an OrderedTable
     log |: fmt"Parsing terrain file: {olt_path}"
     let oldata = parseFile(fmt"maps/{olt_path}")
     for cat in oldata.getTable.keys():
@@ -81,7 +83,7 @@ proc parseResourcesFile* (olr_path: string): OrderedTable[int, Resource] =
 # LOCATIONS
 #################################################
 proc parseLocationFile* (oll_path: string): OrderedTable[int, LocationPrefab] =
-    # parses .oldata file and returns tile definitions in an OrderedTable
+    # parses .oll file and returns tile definitions in an OrderedTable
     log |: fmt"Parsing location file: {oll_path}"
     let oll = parseFile(fmt"maps/{oll_path}")
     for cat in oll.getTable.keys():
@@ -115,6 +117,41 @@ proc parseLocationFile* (oll_path: string): OrderedTable[int, LocationPrefab] =
                                                                loot    = lc_loot,
                                                                prod    = lc_prod,
                                                                )
+
+#################################################
+# CULTURES
+#################################################
+proc getCultureFile* (olm: TomlValueRef): string =
+    if olm.hasKey("data_cultures"):
+        return olm["data_cultures"].getStr()
+    return "" # aka "no file provided, use default"
+
+proc parseCultures* (olc_path: string): OrderedTable[int, Culture] =
+    # parses .olc file and returns tile definitions in an OrderedTable
+    log |: fmt"Parsing cultures file: {olc_path}"
+    result[0] = noCulture() # fallback culture
+
+    if not fileExists(fmt"maps/{olc_path}"):
+        log |: "Cultures file doesn't exist, returning default table."
+        return
+
+    let olc = parseFile(fmt"maps/{olc_path}")
+    if "culture" in olc:
+      for ix, clt in olc["culture"].getTable(): # 'name', 'parent'
+          if "name" notin clt: # check for required keys
+              log |: fmt"Culture of ID {ix} doesn't have all required keys. Skipping"[ERROR]
+          # optionals
+          let pt = if "parent" in clt: clt["parent"].getInt() else: 0  # | parent (defaults to none)
+          # required items
+          let nm = clt["name"].getStr()
+
+          log |: fmt"Registering culture: {ix} ({nm})"
+          if pt == 0:
+            result[parseInt(ix)] = newCulture(parseInt(ix), nm)
+          else:
+            if pt in result:
+              result[parseInt(ix)] = childCulture(result[pt], parseInt(ix), nm)
+            else: log |: fmt"Couldn't find culture {ix} parent: {pt}. Skipping registration"[ERROR]
 
 #################################################
 # FACTIONS
