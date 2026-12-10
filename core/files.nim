@@ -126,10 +126,11 @@ proc getCultureFile* (olm: TomlValueRef): string =
         return olm["data_cultures"].getStr()
     return "" # aka "no file provided, use default"
 
-proc parseCultures* (olc_path: string): OrderedTable[int, Culture] =
+proc parseCultures* (olc_path: string): OrderedTable[string, Culture] =
     # parses .olc file and returns tile definitions in an OrderedTable
     log |: fmt"Parsing cultures file: {olc_path}"
-    result[0] = noCulture() # fallback culture
+    result[DEF_CULT_ID]      = noCulture() # fallback culture
+    result[DEF_CULT_ID].name = "Undefined" # setting player-facing name
 
     if not fileExists(fmt"maps/{olc_path}"):
         log |: "Cultures file doesn't exist, returning default table."
@@ -141,16 +142,17 @@ proc parseCultures* (olc_path: string): OrderedTable[int, Culture] =
           if "name" notin clt: # check for required keys
               log |: fmt"Culture of ID {ix} doesn't have all required keys. Skipping"[ERROR]
           # optionals
-          let pt = if "parent" in clt: clt["parent"].getInt() else: 0  # | parent (defaults to none)
+          let pt = if "parent" in clt: clt["parent"].getStr()  else: ""   # | parent (defaults to none)
+          let sh = if "showed" in clt: clt["showed"].getBool() else: true # | show switch (used only for child culture)
           # required items
           let nm = clt["name"].getStr()
 
           log |: fmt"Registering culture: {ix} ({nm})"
-          if pt == 0:
-            result[parseInt(ix)] = newCulture(parseInt(ix), nm)
+          if pt == "":
+            result[ix] = newCulture(ix, nm)
           else:
             if pt in result:
-              result[parseInt(ix)] = childCulture(result[pt], parseInt(ix), nm)
+              result[ix] = childCulture(result[pt], ix, nm, sh)
             else: log |: fmt"Couldn't find culture {ix} parent: {pt}. Skipping registration"[ERROR]
 
 #################################################

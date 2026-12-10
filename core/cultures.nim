@@ -1,38 +1,44 @@
 import std/strformat
+import std/strutils
 import logging
+import common
 
 type
   Culture* = ref object # as -ref object- it only is referred from map dictionary
-    index*  : int    # backreferrer
-    parent* : int    # defaults to 0 (no parent), any other value means the object is child Culture
-    name*   : string
+    index*    : string # backreferrer
+    parent*   : string # defaults to "" (no parent), any other value means the object is child Culture
+    showable* : bool   # whether it is shown as faction's culture if it's child (first 'true' child is displayed)
+    name*     : string
 
 proc `$`* (c: Culture): string =
-    result = fmt"Culture of index: {c.index} [{c.name}] | Has parent? {c.parent != 0} ({c.parent})"
+    result = fmt"Culture of index: {c.index} [{c.name}] | Has parent? {not isEmptyOrWhitespace(c.parent)} ({c.parent})"
 
 proc noCulture* (): Culture =
-    # culture at index [0] that is used if map/faction has no declared ones
+    # culture at index [_] that is used if map/faction has no declared ones
     new(result)
-    result.index = 0
-    result.name  = ""
+    result.index  = DEF_CULT_ID
+    result.parent = ""
+    result.name   = ""
 
-proc newCulture* (index: int, name: string): Culture =
-    if index < 1:
-        log |: fmt"Culture registering request of incorrect index: {index}. Returning empty culture instead" # ERROR type
+proc newCulture* (index, name: string): Culture =
+    if isEmptyOrWhitespace(index):
+        log |: fmt"Culture registering request of incorrect index: {index}. Returning empty culture instead"[ERROR]
         return noCulture()
     # if all items are correct, sets values below
     new(result)
-    result.index  = index
-    result.parent = 0
-    result.name   = name
+    result.index    = index
+    result.parent   = ""
+    result.showable = true
+    result.name     = name
 
-proc childCulture* (parent: Culture, child_index: int, name: string): Culture =
+proc childCulture* (parent: Culture, child_index, name: string, showable: bool = true): Culture =
     # creates subset of culture with inherited statistics unless overwritten
-    if child_index < 1:
-        log |: fmt"Culture registering request of incorrect index: {child_index}. Returning empty culture instead" # ERROR type
+    if isEmptyOrWhitespace(child_index):
+        log |: fmt"Culture registering request of incorrect index: {child_index}. Returning empty culture instead"[ERROR]
         return noCulture()
     # if all items are correct, sets values below
     new(result)
-    result.index  = child_index
-    result.parent = parent.index
-    result.name   = name
+    result.index    = child_index
+    result.parent   = parent.index
+    result.showable = showable
+    result.name     = name

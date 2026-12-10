@@ -91,6 +91,37 @@ proc parseResourcesData (str: string): OrderedTable[tuple[x, y: int], OrderedTab
               itable[parseInt(strip(idc[0]))] = count # registering item in intermediary table
               result[coords] = itable # registering all items in the coordinates (overwrites on each item with expanding table)
 
+proc parseCulturesData (str: string): OrderedTable[string, DataCulture] =
+    var clt_used : string # currently "worked on" culture's ID
+
+    for line in split(str, "\n"):
+      let pure = strip(line) # allows for any identation for easier visual setup
+      if startsWith(pure, "[") and "]" in pure: # header
+          var clt_str : string
+          var dc_used : DataCulture
+          for char in pure:
+              if char == '[': discard # skip opening
+              elif char == ']': break # end of entry (any further text is skipped)
+              else: clt_str &= char
+          let clt_arr  = split(clt_str, ":", 2) # splits ID by inheritance syntax
+          case len(clt_arr):
+            of 1:
+                clt_used     = toLowerAscii(clt_arr[0]).replace(" ", "_").replace("^", "") # unifies for TOML key system
+                dc_used.show = "^" notin clt_arr[0]
+                dc_used.name = clt_arr[0].replace("^", "")
+            of 2: # parent assigned
+                clt_used       = toLowerAscii(clt_arr[1]).replace(" ", "_").replace("^", "") # unifies for TOML key system
+                dc_used.show   = "^" notin clt_arr[1]
+                dc_used.name   = clt_arr[1].replace("^", "")
+                dc_used.parent = toLowerAscii(clt_arr[0]).replace(" ", "_").some # '^' should not be used for parenting
+            else: discard # unreachable
+          result[clt_used] = dc_used #| adds the object, from now on field edit should be directly on result[key]
+
+      elif false: # here will come all data added to culture (check for `= N =`?)
+          if clt_used != "": # checks if culture was subscribed to
+            # result[clt_used].field = value
+            discard
+
 proc parseTMX* (file: string) : IntermediateMap =
     let xmlFile = loadXML(file)
     var map_properties : XmlNode
@@ -172,6 +203,7 @@ proc parseTMX* (file: string) : IntermediateMap =
                           of "quality": res_obj.quality = parseInt(attr(field, "value"))
                           of "weight":  res_obj.weight  = parseInt(attr(field, "value"))
                     result.resources[parseInt(attr(idata, "id"))] = res_obj
+
             of tFACTIONS:
                 result.tileset_images.factions  = getFileName(tsxImg)
                 result.data_paths.TSX_factions  = tsx_path
@@ -183,7 +215,8 @@ proc parseTMX* (file: string) : IntermediateMap =
                       var fac_obj : DataFaction
                       for field in child(fdata, "properties").items():
                           case attr(field, "name"):
-                            of "name": fac_obj.name = attr(field, "value")
+                            of "name":    fac_obj.name    = attr(field, "value")
+                            of "culture": fac_obj.culture = strip(attr(field, "value")).some
                             of "start_coords":
                                 let coords = split(attr(field, "value"), ",", 2)
                                 if len(coords) == 2:
@@ -201,6 +234,11 @@ proc parseTMX* (file: string) : IntermediateMap =
                             # since ^ requires coordinates _and_ resources, skips the one-line data as not suitable enough for parsing
                       if set_obj.name != "" and set_obj.tier != "" and set_obj.kingdom != 0:
                           result.settlements[parseInt(attr(fdata, "id"))] = set_obj
+
+                  elif tag(fdata) == "properties": # cultures parsing
+                    for prop in fdata.items():
+                      case attr(prop, "name"):
+                        of "cultures": result.cultures = parseCulturesData(innerText(prop))
 
             of tSYSTEM:    result.tileset_images.system    = getFileName(tsxImg)
             # optionals (only ID offset)

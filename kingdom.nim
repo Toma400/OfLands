@@ -9,7 +9,7 @@ type
   Kingdom* = object
     name*      : string
     number*    : int
-    culture*   : int                   # default to 0, so `noCulture` fallback
+    culture*   : string                # default to _, so `noCulture` fallback
     locations* : seq[tuple[x, y: int]] # coordinates to `MapData.mapping` Tile
     entities*  : seq[Entity]
     settlems*  : seq[Settlement]
@@ -19,9 +19,10 @@ type
 proc `$`* (k: Kingdom): string =
     return k.name
 
-proc newKingdom* (name: string, number: int, start: tuple[x, y: int] = (0, 0), descr: string = ""): Kingdom =
+proc newKingdom* (name: string, number: int, start: tuple[x, y: int] = (0, 0), culture: string = "_", descr: string = ""): Kingdom =
     result.name      = name
     result.number    = number
+    result.culture   = culture
     result.locations = newSeq[(int, int)]()
     result.start     = start
     result.descr     = descr

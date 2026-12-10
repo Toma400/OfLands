@@ -132,6 +132,18 @@ proc parseOLM* (file: string) : IntermediateMap =
                 of "production":   loc_obj.production   = parseProductionData(v.getTable())
             result.locations[parseInt(loc)] = loc_obj
 
+    if result.data_paths.OLM_cultures != "": # CULTURES GATHERING
+        let OLCFile = parseFile(replace(file, getFileName(file), result.data_paths.OLM_cultures))
+        if "culture" in OLCFile: # culture parsing
+          for clt in OLCFile["culture"].getTable().keys(): # clt == clt ID (str)
+            var clt_obj : DataCulture
+            for k, v in OLCFile["culture"][clt].getTable:
+              case k:
+                of "name":   clt_obj.name   = v.getStr()
+                of "parent": clt_obj.parent = v.getStr().some
+                of "showed": clt_obj.show   = v.getBool()
+            result.cultures[clt] = clt_obj
+
     if result.data_paths.OLM_factions != "": # FACTION GATHERING
         let OLFFile = parseFile(replace(file, getFileName(file), result.data_paths.OLM_factions))
         if "map" in OLFFile: # map parsing
@@ -144,7 +156,8 @@ proc parseOLM* (file: string) : IntermediateMap =
             var fac_obj : DataFaction
             for k, v in OLFFile["kingdom"][fac].getTable():
               case k:
-                of "name": fac_obj.name = v.getStr()
+                of "name":    fac_obj.name    = v.getStr()
+                of "culture": fac_obj.culture = v.getStr().some
                 of "start_coordinates":
                   let arr = v.getElems()
                   fac_obj.start_coordinates = [arr[0].getInt(), arr[1].getInt()].some
@@ -175,6 +188,7 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
     let path_olt = if imap.data_paths.OLM_terrain   != "": imap.data_paths.OLM_terrain   else: fmt"{proj_name}.olt"
     let path_oll = if imap.data_paths.OLM_locations != "": imap.data_paths.OLM_locations else: fmt"{proj_name}.oll"
     let path_olr = if imap.data_paths.OLM_resources != "": imap.data_paths.OLM_resources else: fmt"{proj_name}.olr"
+    let path_olc = if imap.data_paths.OLM_cultures  != "": imap.data_paths.OLM_cultures  else: fmt"{proj_name}.olc"
     let path_olf = if imap.data_paths.OLM_factions  != "": imap.data_paths.OLM_factions  else: fmt"{proj_name}.olf"
 
     let olm_str = fmt"""
@@ -190,12 +204,14 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
     data_terrain      = "{path_olt}"
     data_locations    = "{path_oll}"
     data_resources    = "{path_olr}"
+    data_cultures     = "{path_olc}"
     data_factions     = "{path_olf}"
 
     terrain = {layerExport(imap.layers.terrain, imap.size.width, -1)}
     locations = {layerExport(imap.layers.locations, imap.size.width, -1)}
     roads = {layerExport(imap.layers.roads, imap.size.width, -1)}
     """.dedent()
+    # | TERRAIN FILE |
     var olt_str = "" # empty, so it gets items iterated
     for id, ter in imap.terrain:
         var optionals : string
@@ -207,6 +223,7 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
         name           = "{ter.name}"
         tbase          = "{ter.tbase}"{optionals}
         """.unindent()
+    # | LOCATIONS FILE |
     var oll_str = "" # empty, so it gets items iterated
     for id, loc in imap.locations:
         oll_str &= fmt"""
@@ -236,6 +253,7 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
             oll_str &= fmt"""
             {i} = "{$k}"{cm}
             """.unindent()
+    # | RESOURCES FILE |
     var olr_str = "" # empty, so it gets items iterated
     for id, item in imap.resources:
         olr_str &= fmt"""
@@ -246,9 +264,21 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
         fuel    = {item.fuel}
         weight  = {item.weight}
         """.unindent()
+    # | CULTURES FILE |
+    var olc_str = "" # empty, so it gets items iterated
+    for id, cul in imap.cultures:
+        var optionals : string
+        if isSome(cul.parent): optionals &= &"\nparent = \"{!cul.parent}\""
+        if cul.show == false:  optionals &= &"\nshowed = false"
+        olc_str &= fmt"""
+        [culture.{id}]
+        name   = "{cul.name}"{optionals}
+        """.unindent()
+    # | FACTIONS FILE |
     var olf_str = "" # empty, so it gets items iterated
     for id, fac in imap.factions:
         var optionals : string
+        if isSome(fac.culture):           optionals &= &"\nculture           = \"{!fac.culture}\""
         if isSome(fac.start_coordinates): optionals &= &"\nstart_coordinates = {!fac.start_coordinates}" # else defaults to empty string anyway
         olf_str &= fmt"""
         [kingdom.{id}]
@@ -277,5 +307,6 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
     writeFile(fmt"maps/{path_olt}", olt_str)
     writeFile(fmt"maps/{path_olr}", olr_str)
     writeFile(fmt"maps/{path_oll}", oll_str)
+    writeFile(fmt"maps/{path_olc}", olc_str)
     writeFile(fmt"maps/{path_olf}", olf_str)
     writeFile(fmt"maps/{proj_name}.olm", olm_str)

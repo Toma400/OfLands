@@ -186,6 +186,7 @@ ore section (ignored line)
 
 #### --- Faction ---
 - `name` _: string_ - name of the faction
+- `culture` _: string_ - numerical ID of culture faction belongs to (optional, points to 0 if unused)
 - `description` _: string_ - description of what the faction is (optional)
 - `start_coords` _: string, string_ - two coordinates indicating starting position when
                                       playing this particular faction (optional);

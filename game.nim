@@ -1,3 +1,4 @@
+import std/algorithm
 import std/strformat
 import std/strutils
 import std/sequtils
@@ -17,6 +18,7 @@ import core/resources
 import core/location
 import core/cultures
 import core/logging
+import core/common
 import core/entity
 import core/files
 import kingdom
@@ -51,7 +53,7 @@ type
   Map* = object
     data*     : MapData
     move*     : (int, int)                               # cell move from (0,0)
-    cultures* : OrderedTable[int, Culture]               # cultures registered in game
+    cultures* : OrderedTable[string, Culture]            # cultures registered in game
     kingdoms* : OrderedTable[int, Kingdom]               # kingdoms used in game, searchable by index (should start from 1 upwards)
     locs*     : OrderedTable[tuple[x, y: int], Location] # Locations for production/cost reference
     time*     : tuple[year, month, day, hour: int]
@@ -149,10 +151,14 @@ proc getCultureParents* (m: Map, culture_checked: Culture): seq[Culture] =
     # returns sequence of parent cultures, in order placing origin at [^1]
     var cch = culture_checked # overwritable each iteration
     while true:
-      if cch.parent != 0:
+      if cch.parent != "":
         add(result, m.cultures[cch.parent])
         cch = m.cultures[cch.parent] # next iteration checking the parent
       else: break
+
+proc getCultureShown* (m: Map, culture_checked: Culture): Culture =
+    for c in getCultureParents(m, culture_checked).reversed:
+      if c.showable: return c # final parent has .showable as true by default
 
 proc parseOLM (olm: TomlValueRef, ls: var OrderedTable[tuple[x, y: int], Location]): MapData =
     # - olm : .olm file parsed by `newMap` into TomlValueRef object
@@ -254,16 +260,18 @@ proc parseFactions* (ffile: string, map: var Map, player_k_nb: int, player_k_nm:
                 # data
                 let knm = if kdata.hasKey("name"):        kdata["name"].getStr()        else: ""
                 let kds = if kdata.hasKey("description"): kdata["description"].getStr() else: ""
+                let cul = if kdata.hasKey("culture"):     kdata["culture"].getStr()     else: DEF_CULT_ID
                 var kst = (0, 0) # default
                 if kdata.hasKey("start_coordinates"):
                     let coords = kdata["start_coordinates"].getElems()
                     if len(coords) == 2:
                         kst = (coords[0].getInt(), coords[1].getInt())
 
-                result[ix] = newKingdom(name   = knm,
-                                        number = ix,
-                                        start  = kst,
-                                        descr  = kds)
+                result[ix] = newKingdom(name    = knm,
+                                        culture = cul,
+                                        number  = ix,
+                                        start   = kst,
+                                        descr   = kds)
 
             if olf.hasKey("map") and olf.hasKey("settlement"):
                 if olf["map"].hasKey("settlements"):

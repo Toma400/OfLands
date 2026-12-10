@@ -36,8 +36,13 @@ type
     mv_cost*        : int
     winter_tile*    : ?int
     winter_mv_cost* : ?int
+  DataCulture* = object
+    name*   : string
+    parent* : ?string
+    show*   : bool
   DataFaction* = object
     name*              : string
+    culture*           : ?string
     start_coordinates* : ?array[2, int]
   DataSettlement* = object
     name*      : string
@@ -55,6 +60,7 @@ type
     terrain*:     OrderedTable[int, DataTerrain]    # ID, Terrain object
     resources*:   OrderedTable[int, DataResource]   # ID, Resource object
     locations*:   OrderedTable[int, DataLocation]   # ID, Location object
+    cultures*:    OrderedTable[string, DataCulture] # ID, Culture object
     factions*:    OrderedTable[int, DataFaction]    # ID, Faction object
     settlements*: OrderedTable[int, DataSettlement] # ID, Settlement object
     tileset_images*: tuple[
@@ -76,6 +82,7 @@ type
         OLM_terrain,
         OLM_resources,
         OLM_locations,
+        OLM_cultures,
         OLM_factions,
         TSX_terrain,
         TSX_resources,
@@ -107,6 +114,7 @@ proc comp* (im1, im2: IntermediateMap): tuple[check: bool, text: string] =
     let tr = im1.terrain        == im2.terrain
     let rs = im1.resources      == im2.resources
     let lc = im1.locations      == im2.locations
+    let ct = im1.cultures       == im2.cultures
     let fc = im1.factions       == im2.factions
     let st = im1.settlements    == im2.settlements
     let im = im1.tileset_images == im2.tileset_images
@@ -117,10 +125,11 @@ proc comp* (im1, im2: IntermediateMap): tuple[check: bool, text: string] =
     Properties  : {pr}
     Terrain     : {tr}
     Locations   : {lc}
+    Cultures    : {ct}
     Resources   : {rs}
     Factions    : {fc}
     Settlements : {st}
     Tilesets    : {im}
     Layers      : {ly}
     """.dedent()
-    result.check = nm and sz and pr and im and ly and rs and lc and tr and fc and st
+    result.check = nm and sz and pr and im and ly and rs and lc and tr and fc and st and ct

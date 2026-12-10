@@ -11,6 +11,7 @@ Ideas for versioning:
 - pre-planning
   - Of Lands' doc, edited and adjusted to new goals, having split off technical section
 - mvp
+  - Tiled guide update for cultures and other changes
   - introduction of cultures (.olc file / export) and minimal features related
     - most of cultures' features will appear after 0.1.3 still, since there's little
       to currently _do_ within the framework (can't hire entities or build locations nor
