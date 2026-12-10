@@ -8,9 +8,14 @@ Versions:
 
 ### 0.1.3
 - introduced cultures feature
+  - managed by optional `.olc` file, exportable from Tiled
   - factions can be bound to culture, or will use default `Undefined` if not specified
   - cultures can be nested to indicate flowing inherited traits
   - cultures have pools for built locations, buildings and hired entities
+- configurator
+  - added information about culture and count of locations
+- exporter
+  - ... LOTS of stuff
 - file changes
   - `.oldata` format was withdrawn in favour of separate, more coherent `.oll` and `.olt`
     ones (now stored along other map files)

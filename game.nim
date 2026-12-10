@@ -116,6 +116,7 @@ proc addLocation* (m: var Map, t: var Tile, lp: LocationPrefab, ix: int): bool =
             addResources(!(t.location), m.data.rdefs[it_ix], MAP_GEN, rand(pool.low..pool.high))
         return true
     return false
+    # OWNED variant needs setting up location's `owner` field, as well as adding coords backlink to kingdom's `locations`
 
 proc addLocation* (rdefs: OrderedTable[int, Resource], ls: var OrderedTable[tuple[x, y: int], Location], t: var Tile, lp: LocationPrefab, ix: int): bool =
     # TEMPORARY for more readable `parseOLM` use bc it doesn't have -Map-, but has rdefs
@@ -128,6 +129,7 @@ proc addLocation* (rdefs: OrderedTable[int, Resource], ls: var OrderedTable[tupl
         return true
     t.location = Location.none # ???
     return false
+    # OWNED variant needs setting up location's `owner` field, as well as adding coords backlink to kingdom's `locations`
 
 proc productionPhase* (m: var Map) =
     for _, l in m.locs:
@@ -157,8 +159,9 @@ proc getCultureParents* (m: Map, culture_checked: Culture): seq[Culture] =
       else: break
 
 proc getCultureShown* (m: Map, culture_checked: Culture): Culture =
+    if culture_checked.showable or len(getCultureParents(m, culture_checked)) == 0: return culture_checked # immediate return if lowest child is showable/parent
     for c in getCultureParents(m, culture_checked).reversed:
-      if c.showable: return c # final parent has .showable as true by default
+        if c.showable: return c # final parent has .showable as true by default
 
 proc parseOLM (olm: TomlValueRef, ls: var OrderedTable[tuple[x, y: int], Location]): MapData =
     # - olm : .olm file parsed by `newMap` into TomlValueRef object
@@ -233,14 +236,20 @@ proc parseSettlements (distribution: TomlValueRef): OrderedTable[int, seq[tuple 
                     result[ix.getInt()].add((x, y))
                 else: result[ix.getInt()] = @[(x, y)]
 
-proc parseLocations (distribution: TomlValueRef, map: var Map, factions: seq[int]) =
+proc parseLocations (distribution: TomlValueRef, map: var Map, ktable: var OrderedTable[int, Kingdom], factions: seq[int]) =
     # todo: kinda redundant with `parseSettlements`, so eventually could be merged for more efficient parsing?
+    # though it helps separating process of assigning ownership
     for y, row in distribution.getElems().pairs:
         for x, ix in row.getElems().pairs:
             let fix = ix.getInt() # faction index
             if fix != -1: # no settlement
               if fix + 1 in factions and (x, y) in map.locs: # +1 because map uses 0..n-1, while factions start at 1
-                  map.locs[(x, y)].owner = fix + 1 # assigning ownership
+                  map.locs[(x, y)].owner = fix + 1       # assigning ownership to location
+                  add(ktable[fix + 1].locations, (x, y)) # adding coords to the faction object
+                  # ^
+                  # `map` could be used if `parseFactions` operated on editing Map instead of returning
+                  # with current system `map` is not updated until the end of proc, meaning there's no kingdom keys to reach
+                  # but it could be migrated to pointer system, would just need assignments done on Map and no return
 
 proc parseFactions* (ffile: string, map: var Map, player_k_nb: int, player_k_nm: string): OrderedTable[int, Kingdom] =
     # parses .olf file and creates table of kingdoms
@@ -275,7 +284,7 @@ proc parseFactions* (ffile: string, map: var Map, player_k_nb: int, player_k_nm:
 
             if olf.hasKey("map") and olf.hasKey("settlement"):
                 if olf["map"].hasKey("settlements"):
-                    parseLocations(olf["map"]["settlements"], map, toSeq(keys(result)))
+                    parseLocations(olf["map"]["settlements"], map, result, toSeq(keys(result)))
 
                     let settlement_library = parseSettlements(olf["map"]["settlements"])
                     for index in olf["settlement"].getTable.keys():

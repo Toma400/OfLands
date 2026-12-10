@@ -11,7 +11,6 @@ Ideas for versioning:
 - pre-planning
   - Of Lands' doc, edited and adjusted to new goals, having split off technical section
 - mvp
-  - OL-scoped list of available locations, buildings and entities per culture
   - Tiled guide update for cultures and other changes
   - order resources by index instead of order of inputting
   - GUI

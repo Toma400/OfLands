@@ -92,8 +92,10 @@ proc facToSeq(ot: OrderedTable[int, Kingdom]): seq[string] =
     for i, k in ot.pairs():
         result.add(k.name)
 
-proc setDescr(ta: TextArea, k: Kingdom) =
+proc setDescr(ta: TextArea, k: Kingdom, m: Map) =
     ta.text = ""
+    ta.addLine(fmt"Culture: {getCultureShown(m, m.cultures[k.culture]).name}")
+    ta.addLine(fmt"Locations: {len(k.locations)}")
     if k.descr != "":
         ta.addLine(k.descr)
         ta.addLine("")
@@ -253,7 +255,7 @@ ch_curs.checked  = getSectionValue(cfg, "", "cursor") == "true"
 ta_facs.editable = false
 ta_facs.height   = 100
 ct_fav.height    = 100
-setDescr(ta_facs, map_dt.kingdoms[cb_facs.index + 1])
+setDescr(ta_facs, map_dt.kingdoms[cb_facs.index + 1], map_dt)
 if banners != nil: # checks if banner tileset exists
     setBanner(banners, cb_facs.index + 1, ban_ix)
 if existsFile(fmt"_temp/banner_{ban_ix}_used.png"):
@@ -283,7 +285,7 @@ cb_maps.onChange = proc (event: ComboBoxChangeEvent) =
     setMapInfo(map_dt, map_size, map_kd_ct, map_st_ct)
 
 cb_facs.onChange = proc (event: ComboBoxChangeEvent) =
-    setDescr(ta_facs, map_dt.kingdoms[cb_facs.index + 1])
+    setDescr(ta_facs, map_dt.kingdoms[cb_facs.index + 1], map_dt)
     if banners != nil: # checks if banner tileset exists
         ban_ix += 1
         setBanner(banners, cb_facs.index + 1, ban_ix)
