@@ -5,6 +5,7 @@
 ##########################################
 import std/strformat
 import std/strutils
+import std/sequtils
 import std/options
 import parsecommon
 import parseutils
@@ -73,6 +74,7 @@ proc parseOLM* (file: string) : IntermediateMap =
         result.data_paths.OLM_terrain   = OLMFile["data_terrain"].getStr("")
         result.data_paths.OLM_resources = OLMFile["data_resources"].getStr("")
         result.data_paths.OLM_locations = OLMFile["data_locations"].getStr("")
+        result.data_paths.OLM_cultures  = OLMFile["data_cultures"].getStr("")
         result.data_paths.OLM_factions  = OLMFile["data_factions"].getStr("")
     result.tileset_images = (
         terrain   : OLMFile["tileset_terrain"].getStr(),
@@ -137,11 +139,17 @@ proc parseOLM* (file: string) : IntermediateMap =
         if "culture" in OLCFile: # culture parsing
           for clt in OLCFile["culture"].getTable().keys(): # clt == clt ID (str)
             var clt_obj : DataCulture
+
+            clt_obj.show = true # defaults to 'true' if key not found
+
             for k, v in OLCFile["culture"][clt].getTable:
               case k:
                 of "name":   clt_obj.name   = v.getStr()
                 of "parent": clt_obj.parent = v.getStr().some
                 of "showed": clt_obj.show   = v.getBool()
+                of "av_locs": v.getElems().apply(proc (l: TomlValueRef) = add(clt_obj.av_loc, l.getInt()))
+                of "av_blds": v.getElems().apply(proc (l: TomlValueRef) = add(clt_obj.av_bld, l.getInt()))
+                of "av_ents": v.getElems().apply(proc (l: TomlValueRef) = add(clt_obj.av_ent, l.getInt()))
             result.cultures[clt] = clt_obj
 
     if result.data_paths.OLM_factions != "": # FACTION GATHERING

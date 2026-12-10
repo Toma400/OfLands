@@ -6,6 +6,7 @@
 import std/private/oscommon
 import std/strformat
 import std/strutils
+import std/sequtils
 import parsetoml
 import resources
 import cultures
@@ -142,17 +143,20 @@ proc parseCultures* (olc_path: string): OrderedTable[string, Culture] =
           if "name" notin clt: # check for required keys
               log |: fmt"Culture of ID {ix} doesn't have all required keys. Skipping"[ERROR]
           # optionals
-          let pt = if "parent" in clt: clt["parent"].getStr()  else: ""   # | parent (defaults to none)
-          let sh = if "showed" in clt: clt["showed"].getBool() else: true # | show switch (used only for child culture)
+          let pt = if "parent"  in clt: clt["parent"].getStr()  else: ""   # | parent (defaults to none)
+          let sh = if "showed"  in clt: clt["showed"].getBool() else: true # | show switch (used only for child culture)
+          let al = if "av_locs" in clt: clt["av_locs"].getElems().map(proc (l: TomlValueRef): int = l.getInt()) else: newSeq[int]()
+          let ab = if "av_blds" in clt: clt["av_blds"].getElems().map(proc (l: TomlValueRef): int = l.getInt()) else: newSeq[int]()
+          let ae = if "av_ents" in clt: clt["av_ents"].getElems().map(proc (l: TomlValueRef): int = l.getInt()) else: newSeq[int]()
           # required items
           let nm = clt["name"].getStr()
 
           log |: fmt"Registering culture: {ix} ({nm})"
           if pt == "":
-            result[ix] = newCulture(ix, nm)
+            result[ix] = newCulture(ix, nm, al, ab, ae)
           else:
             if pt in result:
-              result[ix] = childCulture(result[pt], ix, nm, sh)
+              result[ix] = childCulture(result[pt], ix, nm, al, ab, ae, sh)
             else: log |: fmt"Couldn't find culture {ix} parent: {pt}. Skipping registration"[ERROR]
 
 #################################################
