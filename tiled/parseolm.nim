@@ -268,11 +268,16 @@ proc exportOLM* (imap: IntermediateMap, proj_name: string = imap.name) =
     var olc_str = "" # empty, so it gets items iterated
     for id, cul in imap.cultures:
         var optionals : string
-        if isSome(cul.parent): optionals &= &"\nparent = \"{!cul.parent}\""
-        if cul.show == false:  optionals &= &"\nshowed = false"
+        if isSome(cul.parent): optionals &= &"\nparent  = \"{!cul.parent}\""
+        if cul.show == false:  optionals &= &"\nshowed  = false"
+        for av_category, av_olc_key in {cul.av_loc: "av_locs", cul.av_bld: "av_blds", cul.av_ent: "av_ents"}.toTable:
+          if len(av_category) > 0:
+              optionals &= &"\n{av_olc_key} = ["
+              for av_item in av_category: add(optionals, fmt"{av_item}, ")
+              optionals[^2..^1] = "]" # replaces last ", " with closing bracket
         olc_str &= fmt"""
         [culture.{id}]
-        name   = "{cul.name}"{optionals}
+        name    = "{cul.name}"{optionals}
         """.unindent()
     # | FACTIONS FILE |
     var olf_str = "" # empty, so it gets items iterated

@@ -40,6 +40,9 @@ type
     name*   : string
     parent* : ?string
     show*   : bool
+    av_loc* : seq[int]
+    av_bld* : seq[int]
+    av_ent* : seq[int]
   DataFaction* = object
     name*              : string
     culture*           : ?string

@@ -10,6 +10,7 @@ Versions:
 - introduced cultures feature
   - factions can be bound to culture, or will use default `Undefined` if not specified
   - cultures can be nested to indicate flowing inherited traits
+  - cultures have pools for built locations, buildings and hired entities
 - file changes
   - `.oldata` format was withdrawn in favour of separate, more coherent `.oll` and `.olt`
     ones (now stored along other map files)

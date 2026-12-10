@@ -93,6 +93,9 @@ proc parseResourcesData (str: string): OrderedTable[tuple[x, y: int], OrderedTab
 
 proc parseCulturesData (str: string): OrderedTable[string, DataCulture] =
     var clt_used : string # currently "worked on" culture's ID
+    var sh_loc   : seq[int] # shared locations
+    var sh_bld   : seq[int] # shared buildings
+    var sh_ent   : seq[int] # shared entities
 
     for line in split(str, "\n"):
       let pure = strip(line) # allows for any identation for easier visual setup
@@ -109,18 +112,63 @@ proc parseCulturesData (str: string): OrderedTable[string, DataCulture] =
                 clt_used     = toLowerAscii(clt_arr[0]).replace(" ", "_").replace("^", "") # unifies for TOML key system
                 dc_used.show = "^" notin clt_arr[0]
                 dc_used.name = clt_arr[0].replace("^", "")
+                # adding shared items
+                dc_used.av_loc = sh_loc
+                dc_used.av_bld = sh_bld
+                dc_used.av_ent = sh_ent
             of 2: # parent assigned
                 clt_used       = toLowerAscii(clt_arr[1]).replace(" ", "_").replace("^", "") # unifies for TOML key system
                 dc_used.show   = "^" notin clt_arr[1]
                 dc_used.name   = clt_arr[1].replace("^", "")
                 dc_used.parent = toLowerAscii(clt_arr[0]).replace(" ", "_").some # '^' should not be used for parenting
+                # inheritances
+                dc_used.av_loc = result[!dc_used.parent].av_loc
+                dc_used.av_bld = result[!dc_used.parent].av_bld
+                dc_used.av_ent = result[!dc_used.parent].av_ent
             else: discard # unreachable
           result[clt_used] = dc_used #| adds the object, from now on field edit should be directly on result[key]
 
-      elif false: # here will come all data added to culture (check for `= N =`?)
-          if clt_used != "": # checks if culture was subscribed to
-            # result[clt_used].field = value
-            discard
+      elif startsWith(pure, "+L"): # adds location
+        var loc_pointer : string
+        for ch in strip(pure.replace("+L", "")):
+            if isDigit(ch): loc_pointer &= ch # adds to the full integer
+            else: break                       # ends the check
+        if clt_used in result: addUnique(result[clt_used].av_loc, parseInt(loc_pointer)) # checks if culture was subscribed
+        else:                  addUnique(sh_loc,                  parseInt(loc_pointer))
+      elif startsWith(pure, "-L"): # removes location
+        var loc_pointer : string
+        for ch in strip(pure.replace("-L", "")):
+            if isDigit(ch): loc_pointer &= ch # adds to the full integer
+            else: break                       # ends the check
+        if clt_used in result: delete(result[clt_used].av_loc, find(result[clt_used].av_loc, parseInt(loc_pointer))) # no point of -X feature for shared
+
+      elif startsWith(pure, "+B"): # adds building
+        var bld_pointer : string
+        for ch in strip(pure.replace("+B", "")):
+            if isDigit(ch): bld_pointer &= ch # adds to the full integer
+            else: break                       # ends the check
+        if clt_used in result: addUnique(result[clt_used].av_bld, parseInt(bld_pointer)) # checks if culture was subscribed
+        else:                  addUnique(sh_bld,                  parseInt(bld_pointer))
+      elif startsWith(pure, "-B"): # removes building
+        var bld_pointer : string
+        for ch in strip(pure.replace("-B", "")):
+            if isDigit(ch): bld_pointer &= ch # adds to the full integer
+            else: break                       # ends the check
+        if clt_used in result: delete(result[clt_used].av_bld, find(result[clt_used].av_bld, parseInt(bld_pointer))) # no point of -X feature for shared
+
+      elif startsWith(pure, "+E"): # adds entity
+        var ent_pointer : string
+        for ch in strip(pure.replace("+E", "")):
+            if isDigit(ch): ent_pointer &= ch # adds to the full integer
+            else: break                       # ends the check
+        if clt_used in result: addUnique(result[clt_used].av_ent, parseInt(ent_pointer)) # checks if culture was subscribed
+        else:                  addUnique(sh_ent,                  parseInt(ent_pointer))
+      elif startsWith(pure, "-E"): # removes entity
+        var ent_pointer : string
+        for ch in strip(pure.replace("-E", "")):
+            if isDigit(ch): ent_pointer &= ch # adds to the full integer
+            else: break                       # ends the check
+        if clt_used in result: delete(result[clt_used].av_ent, find(result[clt_used].av_ent, parseInt(ent_pointer))) # no point of -X feature for shared
 
 proc parseTMX* (file: string) : IntermediateMap =
     let xmlFile = loadXML(file)
