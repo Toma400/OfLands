@@ -23,8 +23,8 @@ FILES = [
     "maps/tiled.md",
     #"music",                   # pure folder!?
     # INCLUDE `tamriel` soundtrack when music works!
+    "tiled/exporter.ini",
     "tilesets/land.png",
-    "tilesets/locs.oldata",
     "tilesets/locs.png",
     "tilesets/ptr_locs.png",      # temporary TES stuff
     "tilesets/factions_ptr.png",  # temporary TES stuff

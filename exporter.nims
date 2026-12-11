@@ -1,3 +1,3 @@
 --d:release
-# --app:gui
+--app:gui
 --out:"OfLandsMapExporter.exe"
