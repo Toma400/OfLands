@@ -1,7 +1,5 @@
 # Tiled integration
-Of Lands supports making maps with Tiled software, through its JavaScript plugin
-that can be used to export maps into Of Lands' formats (`olm`, `olt`, `oll`, `olc`, `olf`,
-`olr`).
+Of Lands supports making maps with Tiled software. The bespoke JavaScript plugin can be used to export maps into Of Lands' native data formats (`olm`, `olt`, `oll`, `olc`, `olf`, `olr`).
 
 Table of contents:
 - [Setting up layer and tilesets](#setting-up-layers-and-tilesets)
@@ -40,23 +38,24 @@ the game ensures the map was properly exported with all required data.
 
 #### --- Landscape and locations ---
 Landscape and location layers and tilesets are required for the game to start. They are
-base building blocks for .olm files.
+the base building blocks for .olm files.
 
 To create landscape and location layers, simply make tile layers called `Landscape` and
 `Locations`, respectively.  
-Samely, initialise tilesets named the same way. When putting tiles of respective tileset,
+Initialise tilesets with the same names. When putting tiles of respective tileset,
 you will be able to export this data to OL files.
 
-Mind you, creating tilesets and layers and putting tiles on map isn't enough for OL map
-system to properly export. See [here](#----landscape----) and [here](#----location----)
-for what is additionally needed.
+Simply creating tilesets and layers and putting tiles on the map isn't enough for the OL map
+system to properly export. See the Tileset Metadata section later in this document, 
+specifically the Landscape and Location portions, for what is additionally needed.
 
 #### --- Resources ---
 Resources are defined in `Resources` tileset. Each tile will then be analysed by the game
-to create registry of items, used by the map. Required data can be found [here](#----resource----).
+to create registry of items, used by the map. Required data can be found the the Tileset 
+Metadata section, specifically the Resource portion.
 
 #### --- Roads ---
-To make roads, simply create layer named `Roads`. The layer is optional, so
+To make roads, create a layer named `Roads`. The layer is optional, so
 not having it in the Tiled map won't cause any issues during export.  
 Next, use tileset that will have indexes `1` and `2` available (so, second and third
 tile). Index 1 (second tile) is dirt road, while index 2 (third tile) is stone road.  
@@ -66,30 +65,30 @@ You can use some placeholder icons to visualise roads placed.
 Factions are registered in two steps: first, you should state the amount of registered
 kingdoms in map properties. Head to `Map > Map Properties` in menu, and add property
 `factions_count` (of integer type) - the number stated there will make game check for
-this number of factions on faction tileset.
+this number of factions on the faction tileset.
 
-Next step is making tileset, shared between faction registry and settlement one. It
+Next step is making the tileset, shared between faction registry and settlement one. It
 should be named `Factions` and contain at least amount of tiles equal to faction count
 set above.  
 Faction registry works by checking amount of tiles equal to this count - iterating
-over tiles' data and art, respectively for faction's information and icon visible in-game.
+over tiles' data and art respectively, for faction's information and icon visible in-game.
 
 Any tiles past that count can be used freely for settlement markers - they do not need
 to have any art, as the marker only matters by its ID placed on map and data stored on
 tile. Therefore it is important to also create `Settlements` layer, where settlement
 markers can be put.  
 This is a good opportunity to use placeholder icons for the settlement marker, as it can
-help you with indicating what particular marker represents. It is however crucial to
-include all required properties (which can be found [here](#----settlement----)) of
-settlement marker for it to be recognised as settlement and registered by the game.
+help you with indicating what a particular marker represents. It is crucial to
+include all required properties (which can be found in Tileset Metadata, the Settlements portion) for the
+settlement marker for it to be recognised as a settlement and registered by the game.
 
 Faction number required by settlement is faction's index + 1 (so, it starts from
 number 1 (being index 0 on tileset)).  
-Faction is only recognised by the game if it owns at least one settlement.
+A faction is only recognised by the game if it owns at least one settlement.
 
 #### --- Cultures ---
-Cultures are set up from faction/settlement tileset - go into `Tileset > Tilset Properties`
-and when that view opens, add string property called `cultures`. Open it in extended mode.
+Cultures are set up from faction/settlement tileset. Go into `Tileset > Tilset Properties`
+and add the string property `cultures`. Open it in extended mode.
 Here you can register new cultures and add locations, buildings and entities to its pool.
 ```toml
 # Culture string that do not start with [, +/-L, +/-B, +/- E is seen as comment
@@ -145,7 +144,7 @@ Depending on tileset type, it will require you to have different metadata to all
 
 #### --- Landscape ---
 - `name` _: string_ - name of the tile
-- `lbase` _: string_ - base the tile uses; dictates things like movability or building conditions;
+- `lbase` _: string_ - base the tile uses; dictates things like motility or building conditions;
             can use following values:
   - `land` - contains primarily landmass
   - `water` - contains primarily water
