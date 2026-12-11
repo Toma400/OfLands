@@ -1,6 +1,7 @@
 # Tiled integration
 Of Lands supports making maps with Tiled software, through its JavaScript plugin
-that can be used to export maps into Of Lands' formats (`olm`, `olf`, `olr`, `oldata`).
+that can be used to export maps into Of Lands' formats (`olm`, `olt`, `oll`, `olc`, `olf`,
+`olr`).
 
 Table of contents:
 - [Setting up layer and tilesets](#setting-up-layers-and-tilesets)
@@ -18,6 +19,7 @@ Table of contents:
 - [Additional map metadata](#additional-map-metadata)
   - [Starting coordinates](#----starting-coordinates----)
   - [Starting date](#----starting-date----)
+- [Mapmaking](#mapmaking)
 - [Non-Tiled moddability](#non-tiled-moddability)
   - [GUI colours](#----gui-colours----)
 
@@ -38,7 +40,7 @@ the game ensures the map was properly exported with all required data.
 
 #### --- Landscape and locations ---
 Landscape and location layers and tilesets are required for the game to start. They are
-base building blocks for .olm/.oldata files.
+base building blocks for .olm files.
 
 To create landscape and location layers, simply make tile layers called `Landscape` and
 `Locations`, respectively.  
@@ -86,8 +88,8 @@ number 1 (being index 0 on tileset)).
 Faction is only recognised by the game if it owns at least one settlement.
 
 #### --- Cultures ---
-Cultures are set up from faction/settlement tileset - go into `tileset properties` and
-when that view opens, add string property called `cultures`. Open it in extended mode.
+Cultures are set up from faction/settlement tileset - go into `Tileset > Tilset Properties`
+and when that view opens, add string property called `cultures`. Open it in extended mode.
 Here you can register new cultures and add locations, buildings and entities to its pool.
 ```toml
 # Culture string that do not start with [, +/-L, +/-B, +/- E is seen as comment
@@ -266,6 +268,26 @@ value (e.g. `300, 10, 1`). The date format goes in order of year, month and day.
 set less values (e.g. just year) but keep in mind any values past three will be skipped.  
 Also be careful to not set month or day values that would be impossible in regular
 calendar, as it can result in crashing the game.
+
+### Mapmaking
+If you have your files correctly set up, you should have these following map layers:
+- Roads _(optional)_
+- Locations
+- Settlements
+- Landscape
+
+The order is not required, but works pretty well, especially if you adjust transparency
+so that you don't have too much visual noise going on.
+
+Putting landscape and locations is as simple as it gets - just use tileset of the same
+name on the respective map layer. Remember location not suitable for landscape tile will
+not be added (e.g. fortress requiring land won't be added to water layer).
+
+Placing village/town/city is a bit more tricky. Put item respective of the settlement
+from `factions` tileset on settlement layer. If you want for location to be owned, use
+the faction item (from those grouped before settlements) and place it on the settlement
+layer too - if you keep the order of layers from above, it will be placed below the
+location icon.
 
 ### Non-Tiled moddability
 While most things are editable through Tiled directly, some of more miscellaneous aspects
