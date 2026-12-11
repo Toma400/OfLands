@@ -8,6 +8,7 @@ Table of contents:
   - [Resources](#----resources----)
   - [Roads](#----roads----)
   - [Factions and settlements](#----factions-and-settlements----)
+    - [Cultures](#----cultures----)
 - [Tilesets metadata](#tilesets-metadata)
   - [Landscape](#----landscape----)
   - [Resources](#----resource----)
@@ -83,6 +84,57 @@ settlement marker for it to be recognised as settlement and registered by the ga
 Faction number required by settlement is faction's index + 1 (so, it starts from
 number 1 (being index 0 on tileset)).  
 Faction is only recognised by the game if it owns at least one settlement.
+
+#### --- Cultures ---
+Cultures are set up from faction/settlement tileset - go into `tileset properties` and
+when that view opens, add string property called `cultures`. Open it in extended mode.
+Here you can register new cultures and add locations, buildings and entities to its pool.
+```toml
+# Culture string that do not start with [, +/-L, +/-B, +/- E is seen as comment
+# All parsed items usually also allow you for inline comments
+# this example will use classic '#' for proper visualising but it's totally optional
+
+# Before you register any culture, you can set up default locations/buildings/entities
+# that will be added to all entries
+# Adding uses +L (for locations), +B (for buildings) and +E (for entities)
+# with number/ID of added item; everything past that number is treated as comment
++L 100 # location of ID 100 is added to the shared pool
+
+# You can remove items by doing -L/-B/-E; if they weren't registered, they will be skipped
+-L 100 |# removed location 100 from pool
+-L 50  |# location 50 wasn't in pool, so removal fails silently
+
+# Setting up culture registry works upon putting name of the culture in [] brackets
+# Name you put here is player-facing name, but upon export it will be parsed into ID
+# (lowercased and with whitespace replaced with _)
+[Culture1] # any text after brackets is treated as comment
++L 33 # adding location under culture's registry will add it to the culture pool
+
+# There's also concept of child culture - the child culture inherits all traits of its
+# parent and can then add things upon it or modify them (in programming it'd be inheritance
+# system found in class system)
+[Culture1:Culture2] # in this example, culture2 will have L33 in location pool already
++L 52 # and this adds location to culture2
+# the final location pools will be:
+# - culture1 - [33]
+# - culture2 - [33, 52]
+
+# the whole system works obviously for all types of items (L/B/E) and with -/+ system
+# allowing you to remove inherited items too
+
+# last but not least, you can use identation if it helps you to visualise things
+# []/+/- is checked on first non-whitespace letter, so whitespace is autoremoved for checks
+    [Culture2:Culture3] # child cultures can also have their own child cultures
+
+    # ^ in culture's name (usually at the end) indicates "invisible" culture
+    [Culture2:Culture4^]
+    # invisible culture uses all mechanics/pools, but is not shown to player
+    # in the example here, culture shown to player will be Culture2, not Culture4
+```
+There's also special culture that is useful to include in your file if you have any
+"shared" items and factions without culture - if you put `[_]`, registering culture "_",
+it will allow all factions that haven't been subscribed to particular culture to use
+shared pool.
 
 ### Tilesets metadata
 Making tilesets, you can use Tiled's metadata feature to export .oldata and .olf files.
@@ -186,7 +238,7 @@ ore section (ignored line)
 
 #### --- Faction ---
 - `name` _: string_ - name of the faction
-- `culture` _: string_ - numerical ID of culture faction belongs to (optional, points to 0 if unused)
+- `culture` _: string_ - ID of culture faction belongs to (if not used, `Undefined` culture is used)
 - `description` _: string_ - description of what the faction is (optional)
 - `start_coords` _: string, string_ - two coordinates indicating starting position when
                                       playing this particular faction (optional);

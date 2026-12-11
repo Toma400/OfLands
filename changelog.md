@@ -12,6 +12,7 @@ Versions:
   - factions can be bound to culture, or will use default `Undefined` if not specified
   - cultures can be nested to indicate flowing inherited traits
   - cultures have pools for built locations, buildings and hired entities
+  - allows shared pools and fallback culture
 - configurator
   - added information about culture and count of locations
 - exporter

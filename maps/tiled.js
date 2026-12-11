@@ -2,6 +2,8 @@
 // See `Tiled.md` file for actual guide on how to work with Tiled to create
 // proper Of Lands maps
 
+const sqBracketRegEx = /\[(.*?)\]/; // \[(.*?)\]
+
 var olmMapFormat = {
     name: "Of Lands Map format",
     extension: "olm",
@@ -76,6 +78,7 @@ var olmMapFormat = {
                     if (("kingdom" in settlement_properties) && ("tier" in settlement_properties) && ("name" in settlement_properties)) {
                         // checks if tile has properly set required data
                         if ((settlement.property("kingdom") != 0) && (settlement.property("tier") != "")) {
+                            // tiled.log(`Registering settlement: ${settlement.property('name')}`);
                             olf = olf + `[settlement.${settlement.id}]`                             + "\n";
                             olf = olf + "kingdom = " + settlement.property("kingdom")               + "\n";
                             olf = olf + "name    = " + String.raw`"${settlement.property('name')}"` + "\n";
@@ -83,6 +86,7 @@ var olmMapFormat = {
                             // lists resources if provided
                             if ("tile_resources" in settlement_properties) {
                                 // PARSER -- may make sense to move it to `func` eventually for wider use
+                                // tiled.log("Registering settlement resources...");
                                 var res_dict  = {};
                                 var res_lines = settlement.property("tile_resources").split("\n");
                                 var coords    = []; // coords pointer
@@ -92,6 +96,7 @@ var olmMapFormat = {
                                         if (coords.length == 2) { // each new coords round resets the dict
                                             cord_dict = {}
                                         }
+                                        // var coords_str = res_lines[ln].search(/\[(.*?)\]/);
                                         var coords_str = ""; // empty string, iterator below will catch
                                         for (var i = 0; i < res_lines[ln].length; ++i) {
                                             if (res_lines[ln][i] == "[")      { continue; } // skips opening
@@ -120,6 +125,7 @@ var olmMapFormat = {
                                         }
                                     }
                                 }
+                                // tiled.log(`Debug -res_dict-: ${Object.entries(res_dict)}`);
                                 for (const [coo, items] of Object.entries(res_dict)) {
                                     if (Object.keys(items).length > 0) { // if coords have any resources listed
                                         olf = olf + `[settlement.${settlement.id}.resources.${coo}]` + "\n";

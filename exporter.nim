@@ -1,3 +1,4 @@
+import tiled/parsecommon
 import tiled/parseolm
 import tiled/parsetmx
 import std/strformat

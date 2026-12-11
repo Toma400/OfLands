@@ -131,7 +131,6 @@ proc parseCultures* (olc_path: string): OrderedTable[string, Culture] =
     # parses .olc file and returns tile definitions in an OrderedTable
     log |: fmt"Parsing cultures file: {olc_path}"
     result[DEF_CULT_ID]      = noCulture() # fallback culture
-    result[DEF_CULT_ID].name = "Undefined" # setting player-facing name
 
     if not fileExists(fmt"maps/{olc_path}"):
         log |: "Cultures file doesn't exist, returning default table."
@@ -158,6 +157,9 @@ proc parseCultures* (olc_path: string): OrderedTable[string, Culture] =
             if pt in result:
               result[ix] = childCulture(result[pt], ix, nm, al, ab, ae, sh)
             else: log |: fmt"Couldn't find culture {ix} parent: {pt}. Skipping registration"[ERROR]
+
+    # if "_" was set in .olc file to include buildings/entities/locations, overwrites the naming
+    result[DEF_CULT_ID].name = "Undefined" # setting player-facing name
 
 #################################################
 # FACTIONS
