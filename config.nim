@@ -15,7 +15,7 @@ import nigui
 import pixie
 import os
 
-import kingdom
+import core/kingdom
 import game
 
 # TODO

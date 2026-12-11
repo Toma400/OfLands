@@ -13,11 +13,11 @@ import core/gui/nicogui
 import core/settlement # temp for checking when clicking
 import core/location   # as above, but is it temp tho??
 import core/gui/main
+import core/kingdom
 import core/logging
 import core/system
 import core/roads
 import core/time
-import kingdom
 import game
 import map # only for `canExist`, remove if not needed
 

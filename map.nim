@@ -7,7 +7,7 @@ import core/settlement
 import core/resources
 import core/location
 import core/entity
-import kingdom
+import core/kingdom
 
 export EntityRole # exports so `addEntity` works from elsewhere
 

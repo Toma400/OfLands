@@ -1,9 +1,9 @@
 import std/strutils
 import std/tables
-import core/settlement
-import core/location
-import core/cultures
-import core/entity
+import settlement
+import location
+import cultures
+import entity
 
 type
   Kingdom* = object

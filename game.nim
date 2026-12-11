@@ -17,11 +17,11 @@ import core/settlement
 import core/resources
 import core/location
 import core/cultures
+import core/kingdom
 import core/logging
 import core/common
 import core/entity
 import core/files
-import kingdom
 import map
 randomize()
 
