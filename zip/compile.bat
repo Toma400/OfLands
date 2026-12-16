@@ -3,8 +3,7 @@
 cd..
 nim c ol.nim
 nim c config.nim
-:: nim c --run exporter.nim tamriel.tmx
-:: nim c --run exporter.nim
+nim c exporter.nim
 rcedit-x64 "OfLands.exe" --set-icon "ol.ico"
 set RETVAL_OL=%ERRORLEVEL%
 rcedit-x64 "OfLandsConfigurator.exe" --set-icon "ol.ico"

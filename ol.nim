@@ -12,6 +12,7 @@ import core/render/colours
 import core/gui/nicogui
 import core/settlement # temp for checking when clicking
 import core/location   # as above, but is it temp tho??
+import core/cultures
 import core/gui/main
 import core/kingdom
 import core/logging
@@ -86,6 +87,11 @@ proc gameInit() =
     #     for i in k.settlems:
     #         settlement_count += 1
     # echo settlement_count
+
+    # for i, c in mvp.cultures:
+    #   echo fmt"{c}: {c.av_loc}"
+    # for i, k in mvp.kingdoms:
+    #   echo fmt"Kingdom {k.name}: {mvp.cultures[k.culture].name} | {k.locations}"
 
 proc turn() =
     passTime(mvp, ses, TURN_HOUR) # progresses time with hours set in `time.nim`

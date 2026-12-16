@@ -8,10 +8,7 @@ Ideas for versioning:
 
 ### 0.1.3
 - **theme**: "cultures"
-- pre-planning
-  - Of Lands' doc, edited and adjusted to new goals, having split off technical section
 - mvp
-  - Tiled guide update for cultures and other changes
   - order resources by index instead of order of inputting
   - GUI
     - resource/entity list should be reworked to imitate listbox more closely (arrows)
@@ -37,7 +34,6 @@ Ideas for versioning:
   - Configurator enabling possibility to start as new faction (use of `Lord Britain` lol,
     but also yielding you settler entity to place as easier test)
   - Tiled Exporter
-    - rework to separate app
     - object allowing for easy .olm/.tmx -> object -> .olm/.tmx translations
     - export and import options
     - empty project setup
@@ -50,6 +46,10 @@ Ideas for versioning:
         - necessary values
         - optional tileset images to use
 - scope creep
+  - file system changes
+    - `system`-like files separated out of map file? and/or overwriteable, but not
+      provided by map and kept as purely gamefile
+    - entities tileset/file instead of current in-game handling
   - settlements: settlement tile can be named? to signify districts etc.
     - `tile_resources` could be probably repurposed even for multiple elements, e.g.
       metadata with buildings too, and resources only after particular syntax?
@@ -95,11 +95,12 @@ Ideas for versioning:
     - ensuring proper parsing of `files.nim elements`
       - optional/required should be properly set up, so they are actually following their
         rules from modding doc
-  - configurator
-    - location counter for factions?
 
 ### 0.1.4
 - **theme**: "entity movement"
+- pre-planning
+  - Of Lands' doc, edited and adjusted to new goals, having split off technical section
+  - rewritten map making guide in .pdf format and easier structure to follow
 - mvp
   - entities' rework, separate tileset/.ole file so it's no longer under system files
   - entities' movement
@@ -150,6 +151,8 @@ Ideas for versioning:
 - builders able to create locations
   - "building site" stage so that you can "store" resources for the building to get made?
     (so that builders can build stuff they can't store resources for as one entity)
+  - buildable locations pool decided on entity level, not culture? would make future
+    entity subscription per culture more important
 
 ### 0.1.7
 - **theme**: "consumption / resource usage"
@@ -289,3 +292,8 @@ Ideas for versioning:
 - Scaling up? (60x60 tiles, 15x15 map view, x2 scale (the same system that showcases
   tile highlight))
 - Fog of war, with certain distances enabled by owned settlements, locations and entities
+- Customisable roads so map can have unique types (e.g. railroads, desert roads etc.)
+  - ability to limit building of the road to particular tiles? (e.g. desert roads only
+    on sand)
+  - some entities being limited with their movement to go only through particular tiles?
+    (trains going only through railroads)
