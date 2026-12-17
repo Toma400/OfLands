@@ -310,7 +310,8 @@ bt_save.onClick = proc (event: ClickEvent) =
 
 bt_svrn.onClick = proc (event: ClickEvent) =
     saveConfig()
-    discard execCmd("OfLands.exe")
+    if existsFile("Of Lands.exe"):
+      discard execCmd("Of Lands.exe")
 
 # window.onCloseClick = proc(event: CloseClickEvent) =
 #     # cleaning after finishing

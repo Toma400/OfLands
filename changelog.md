@@ -16,7 +16,8 @@ Versions:
 - configurator
   - added information about culture and count of locations
 - exporter
-  - ... LOTS of stuff
+  - created initial app allowing for .tmx import and .olm export
+    - technically .olm can be imported too, but it's not available in the app yet
 - file changes
   - `.oldata` format was withdrawn in favour of separate, more coherent `.oll` and `.olt`
     ones (now stored along other map files)

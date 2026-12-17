@@ -1,4 +1,4 @@
 --d:release
 --d:ssl
 --app:gui
---out:OfLandsConfigurator.exe
+--out:"Of Lands Configurator.exe"

@@ -31,9 +31,9 @@ FILES = [
     "tilesets/resources_ptr.png", # temporary TES stuff
     "tilesets/entities_ptr.png",  # temporary TES stuff
     "tilesets/system.png",
-    "OfLands.exe",
-    "OfLandsConfigurator.exe",   # probably temporary
-    "OfLandsMapExporter.exe",
+    "Of Lands.exe",
+    "Of Lands Configurator.exe",  # probably temporary
+    "Of Lands Map Exporter.exe",
     "oflands.ini",
     "ol.ico",
     "ol.png",

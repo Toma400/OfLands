@@ -69,7 +69,8 @@ var window = newWindow("Of Lands Map Exporter")
 window.iconPath = "ol.png"
 
 # containers
-var main   = newLayoutContainer(Layout_Vertical)
+var lc_main = newLayoutContainer(Layout_Vertical)
+var lc_path = newLayoutContainer(Layout_Horizontal)
 
 # comboboxes
 var cb_tfiles = newComboBox(tiled_files)
@@ -79,8 +80,16 @@ var bt_import = newButton("Import file")
 var bt_export = newButton("Export file")
 
 var lb_export = newLabel("") # export success (or not)
+var lb_intro  = newLabel("""
+
+""")
+
+var lb_path    = newLabel("- Not editable in this version -\nEdit `exporter.ini` file in `tiled` directory to change folder used")
+var ct_discard = newControl() # control to just separate ^ from v
+var tb_path    = newTextBox(pth)
 
 bt_export.enabled = false
+tb_path.editable  = false # not editable in this version
 
 # procs
 cb_tfiles.onChange = proc (event: ComboBoxChangeEvent) =
@@ -100,13 +109,23 @@ bt_export.onClick = proc (event: ClickEvent) =
     exportOLM(used_map)
     lb_export.text = "Export successful!" # should be gated behind the above returning positive later
 
+block data:
+  lc_path.frame     = newFrame("Search path")
+  lb_path.width     = 333
+  ct_discard.height = 10
 block registeringTemporarilyMessyNiguiStuff:
-  main.add(cb_tfiles)
-  main.add(bt_import)
-  main.add(bt_export)
-  main.add(lb_export)
+  block pathContainer:
+    lc_path.add(lb_path)
+    lc_path.add(ct_discard)
+    lc_path.add(tb_path)
+  lc_main.add(lc_path) # layout addition
+  block looseStuff:
+    lc_main.add(cb_tfiles)
+    lc_main.add(bt_import)
+    lc_main.add(bt_export)
+    lc_main.add(lb_export)
 
-window.add(main)
+window.add(lc_main)
 
 window.show()
 app.run()
