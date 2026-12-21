@@ -19,7 +19,6 @@ FILES = [
     "maps/tamriel.olc",        # temporary TES stuff
     # "maps/tamriel.ole",        # temporary TES stuff
     # "maps/summerset.olm",
-    "maps/tiled.js",
     "maps/tiled.md",
     #"music",                   # pure folder!?
     # INCLUDE `tamriel` soundtrack when music works!
