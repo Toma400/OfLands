@@ -6,24 +6,6 @@ Ideas for versioning:
 - 0.2.x - game-breaking, technical revamps
 - 0.3.x - actual gameplay introduction
 
-### 0.1.3
-- **theme**: "cultures"
-- mvp
-  - Configurator enabling possibility to start as new faction (use of `Lord Britain` lol,
-    but also yielding you settler entity to place as easier test)
-  - Tiled Exporter
-    - object allowing for easy .olm/.tmx -> object -> .olm/.tmx translations
-    - export and import options
-    - empty project setup
-    - GUI
-      - path (defaults to `tiled` folder)
-      - .tmx files list, option to convert to .olm (standard export)
-      - .olm files from `maps` folder, option to import them into .tmx
-      - new project setup
-        - map resolution (in tiles size), 32px tiles' size is used automatically
-        - necessary values
-        - optional tileset images to use
-
 ### 0.1.4
 - **theme**: "entity movement"
 - pre-planning
@@ -66,6 +48,20 @@ Ideas for versioning:
     - introduce tabs feature (invisible/off, but prepared for 0.1.4 is possible)
     - order resources by index instead of order of inputting
 - scope creep
+  - Configurator enabling possibility to start as new faction (use of `Lord Britain` lol,
+    but also yielding you settler entity to place as easier test)
+  - Tiled Exporter
+    - object allowing for easy .olm/.tmx -> object -> .olm/.tmx translations
+    - export and import options
+    - empty project setup
+    - GUI
+      - path (defaults to `tiled` folder)
+      - .tmx files list, option to convert to .olm (standard export)
+      - .olm files from `maps` folder, option to import them into .tmx
+      - new project setup
+        - map resolution (in tiles size), 32px tiles' size is used automatically
+        - necessary values
+        - optional tileset images to use
   - file system changes
     - `system`-like files separated out of map file? and/or overwriteable, but not
       provided by map and kept as purely gamefile
